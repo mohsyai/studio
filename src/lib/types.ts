@@ -36,12 +36,16 @@ export type WastePrice = {
   priceNasabah: number;
 };
 
+export type WeighingItem = {
+    wasteId: string;
+    weight: number;
+};
+
 export type Weighing = {
   id: string;
   date: Date;
   bsuName: string;
-  wasteId: string; // Corresponds to WastePrice id
-  weight: number; // in kg
+  items: WeighingItem[];
   customerCount: number;
   motivatorName: string;
 }
