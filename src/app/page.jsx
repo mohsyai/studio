@@ -464,6 +464,7 @@ export default function Home() {
                 chartData={chartData} 
                 isAdmin={isAdmin} 
                 activities={activities}
+                weighings={weighings}
                 onDownloadPdf={handleDownloadPdf}
                 isDownloading={isDownloading}
             />
