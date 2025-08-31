@@ -429,7 +429,7 @@ export default function Home() {
   const getTabListClassName = () => {
     let cols = 2; // default for motivator
     if (isAdmin) cols = 4;
-    if (isManager) cols = 4;
+    if (isManager) cols = 3;
     return `grid w-full mb-6 sm:w-auto grid-cols-${cols}`;
   }
 
@@ -460,7 +460,7 @@ export default function Home() {
            <TabsList className={getTabListClassName()}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             
-            {(isMotivator || isAdmin || isManager) && (
+            {(isMotivator || isAdmin) && (
               <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
             )}
 
@@ -487,7 +487,7 @@ export default function Home() {
                 isDownloading={isDownloading}
             />
           </TabsContent>
-          {(isMotivator || isAdmin || isManager) && (
+          {(isMotivator || isAdmin) && (
             <TabsContent value="log">
               <ActivityLogTab 
                 activities={filteredActivities}
@@ -533,3 +533,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
