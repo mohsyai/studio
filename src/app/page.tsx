@@ -4,11 +4,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Activity, Goal, Kpi, ChartData } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Sparkles, Leaf } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Leaf } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
-import AiInsightsTab from '@/components/AiInsightsTab';
 
 const initialActivities: Activity[] = [
   {
@@ -173,11 +172,10 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-3">
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Activity Log</TabsTrigger>
             <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
-            <TabsTrigger value="ai"><Sparkles className="mr-2" />AI Insights</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard">
@@ -198,9 +196,6 @@ export default function Home() {
               onUpdateGoal={handleUpdateGoal}
               onDeleteGoal={handleDeleteGoal}
             />
-          </TabsContent>
-          <TabsContent value="ai">
-            <AiInsightsTab activities={activities} />
           </TabsContent>
 
         </Tabs>
