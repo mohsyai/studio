@@ -385,15 +385,18 @@ export default function Home() {
 
 
   const kpis = useMemo(() => {
+    if (!currentUser) return {};
     const totalMotivators = allUsers.filter(u => u.role === 'motivator').length;
-    const activitiesForUser = currentUser?.role === 'admin' ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+    const activitiesForUser = currentUser.role === 'admin' ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+    const weighingsForUser = currentUser.role === 'admin' ? weighings : weighings.filter(w => w.motivatorName === currentUser.username);
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
       totalActivities: activitiesForUser.length,
       totalMotivators: totalMotivators,
       totalAllActivities: activities.length,
+      totalWeighings: weighingsForUser.length,
     };
-  }, [activities, allUsers, currentUser]);
+  }, [activities, allUsers, currentUser, weighings]);
 
  const chartData = useMemo(() => {
     const dataByMonth = {};
@@ -508,5 +511,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
