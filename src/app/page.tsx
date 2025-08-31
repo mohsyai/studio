@@ -35,12 +35,14 @@ const initialActivities: Activity[] = [
 const initialGoals: Goal[] = [
   {
     id: '1',
+    kordinator: 'Rina',
     tugas: 'Koordinasi acara penanaman pohon',
     namaKegiatan: 'Tanam 500 Pohon Kuartal Ini',
     deadline: new Date(new Date().getFullYear(), Math.floor(new Date().getMonth() / 3) * 3 + 3, 0),
   },
   {
     id: '2',
+    kordinator: 'Joko',
     tugas: 'Lakukan sosialisasi ke warga',
     namaKegiatan: 'Jangkau 200 Anggota Komunitas',
     deadline: new Date(new Date().getFullYear(), 11, 31)

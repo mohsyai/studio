@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, ListChecks } from "lucide-react"
+import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, ListChecks, User } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 
@@ -52,6 +52,10 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData }) => {
                 <div className="flex-1">
                   <p className="font-semibold">{goal.namaKegiatan}</p>
                   <p className="text-sm text-muted-foreground">{goal.tugas}</p>
+                   <div className="flex items-center text-xs text-muted-foreground mt-1">
+                        <User className="w-3 h-3 mr-1" />
+                        <span>Kordinator: {goal.kordinator}</span>
+                    </div>
                    <div className="flex items-center text-xs text-muted-foreground mt-1">
                         <Calendar className="w-3 h-3 mr-1" />
                         <span>Batas Waktu: {format(goal.deadline, "d MMM yyyy", { locale: id })}</span>

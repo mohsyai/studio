@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, PlusCircle, Trash2, Pencil } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Pencil, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from './ui/textarea';
@@ -30,6 +30,7 @@ interface GoalsTabProps {
 }
 
 const goalSchema = z.object({
+  kordinator: z.string().min(3, "Nama kordinator minimal 3 karakter."),
   tugas: z.string().min(5, "Tugas minimal 5 karakter."),
   namaKegiatan: z.string().min(5, "Nama kegiatan minimal 5 karakter."),
   deadline: z.date({ required_error: "Batas waktu wajib diisi." }),
@@ -45,6 +46,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
   const form = useForm<GoalFormData>({
     resolver: zodResolver(goalSchema),
     defaultValues: {
+      kordinator: '',
       tugas: '',
       namaKegiatan: '',
       deadline: new Date(),
@@ -58,6 +60,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
   useEffect(() => {
     if (editingGoal) {
       editForm.reset({
+        kordinator: editingGoal.kordinator,
         tugas: editingGoal.tugas,
         namaKegiatan: editingGoal.namaKegiatan,
         deadline: editingGoal.deadline,
@@ -77,6 +80,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
       description: "Tugas baru berhasil ditambahkan.",
     });
     form.reset({
+        kordinator: '',
         tugas: '',
         namaKegiatan: '',
         deadline: new Date(),
@@ -107,6 +111,23 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                 <FormField
+                  control={form.control}
+                  name="kordinator"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kordinator</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input placeholder="Nama Kordinator" className="pl-9" {...field} />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <FormField
                   control={form.control}
                   name="namaKegiatan"
@@ -191,6 +212,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Kordinator</TableHead>
                   <TableHead>Nama Kegiatan</TableHead>
                   <TableHead>Tugas</TableHead>
                   <TableHead>Batas Waktu</TableHead>
@@ -201,6 +223,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
                 {goals.length > 0 ? (
                   goals.sort((a,b) => a.deadline.getTime() - b.deadline.getTime()).map((goal) => (
                     <TableRow key={goal.id}>
+                      <TableCell className="font-medium">{goal.kordinator}</TableCell>
                       <TableCell className="font-medium">{goal.namaKegiatan}</TableCell>
                       <TableCell className="max-w-[300px] truncate">{goal.tugas}</TableCell>
                       <TableCell className="whitespace-nowrap">{format(goal.deadline, 'd MMM yyyy')}</TableCell>
@@ -216,7 +239,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
+                    <TableCell colSpan={5} className="h-24 text-center">
                       Belum ada tugas yang ditetapkan.
                     </TableCell>
                   </TableRow>
@@ -235,6 +258,23 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
           </DialogHeader>
           <Form {...editForm}>
             <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
+                <FormField
+                  control={editForm.control}
+                  name="kordinator"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kordinator</FormLabel>
+                       <FormControl>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input className="pl-9" {...field} />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                <FormField
                   control={editForm.control}
                   name="namaKegiatan"

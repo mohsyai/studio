@@ -13,6 +13,7 @@ export type Activity = {
 
 export type Goal = {
   id: string;
+  kordinator: string;
   tugas: string; // "Tugas" (Task)
   namaKegiatan: string; // "Nama Kegiatan" (Activity Name)
   deadline: Date;
