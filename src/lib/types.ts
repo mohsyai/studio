@@ -6,6 +6,8 @@ export type Activity = {
   peopleInvolved: number;
   treesPlanted: number;
   wasteCollected: number;
+  motivatorName: string;
+  createdAt: Date;
 };
 
 export type Goal = {

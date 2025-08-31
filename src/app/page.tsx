@@ -18,6 +18,8 @@ const initialActivities: Activity[] = [
     peopleInvolved: 50,
     treesPlanted: 100,
     wasteCollected: 0,
+    motivatorName: 'Budi Santoso',
+    createdAt: new Date('2023-10-15T09:00:00'),
   },
   {
     id: '2',
@@ -27,6 +29,8 @@ const initialActivities: Activity[] = [
     peopleInvolved: 35,
     treesPlanted: 0,
     wasteCollected: 50,
+    motivatorName: 'Siti Aminah',
+    createdAt: new Date('2023-11-22T14:00:00'),
   },
 ];
 
@@ -52,8 +56,8 @@ export default function Home() {
   const [activities, setActivities] = useState<Activity[]>(initialActivities);
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
 
-  const handleAddActivity = (activity: Omit<Activity, 'id'>) => {
-    setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID() }]);
+  const handleAddActivity = (activity: Omit<Activity, 'id' | 'createdAt'>) => {
+    setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date() }]);
   };
 
   const handleDeleteActivity = (id: string) => {

@@ -16,14 +16,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, MapPin, PlusCircle, Trash2, Users, Trees, Trash } from 'lucide-react';
+import { CalendarIcon, MapPin, PlusCircle, Trash2, Users, Trees, Trash, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  onAddActivity: (activity: Omit<Activity, 'id'>) => void;
+  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt'>) => void;
   onDeleteActivity: (id: string) => void;
 }
 
@@ -31,6 +31,7 @@ const activitySchema = z.object({
   date: z.date({ required_error: "Tanggal wajib diisi." }),
   description: z.string().min(10, "Deskripsi minimal 10 karakter."),
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
+  motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.coerce.number().min(0, "Jumlah orang tidak boleh negatif.").default(0),
   treesPlanted: z.coerce.number().min(0, "Jumlah pohon tidak boleh negatif.").default(0),
   wasteCollected: z.coerce.number().min(0, "Jumlah sampah tidak boleh negatif.").default(0),
@@ -46,6 +47,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       date: new Date(),
       description: '',
       location: '',
+      motivatorName: '',
       peopleInvolved: 0,
       treesPlanted: 0,
       wasteCollected: 0,
@@ -80,6 +82,23 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                       <FormLabel>Deskripsi Aktivitas</FormLabel>
                       <FormControl>
                         <Textarea placeholder="Contoh: Penanaman 100 pohon di..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="motivatorName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nama Motivator</FormLabel>
+                       <FormControl>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input placeholder="Contoh: Budi Santoso" className="pl-9" {...field} />
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -213,6 +232,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Deskripsi</TableHead>
+                  <TableHead>Motivator</TableHead>
                   <TableHead>Lokasi</TableHead>
                   <TableHead className="text-center">Orang</TableHead>
                   <TableHead className="text-center">Pohon</TableHead>
@@ -225,7 +245,8 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   activities.sort((a,b) => b.date.getTime() - a.date.getTime()).map((activity) => (
                     <TableRow key={activity.id}>
                       <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy')}</TableCell>
-                      <TableCell className="max-w-[300px] truncate">{activity.description}</TableCell>
+                      <TableCell className="max-w-[250px] truncate">{activity.description}</TableCell>
+                      <TableCell>{activity.motivatorName}</TableCell>
                       <TableCell>{activity.location}</TableCell>
                       <TableCell className="text-center">{activity.peopleInvolved}</TableCell>
                       <TableCell className="text-center">{activity.treesPlanted}</TableCell>
@@ -239,7 +260,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
+                    <TableCell colSpan={8} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>
