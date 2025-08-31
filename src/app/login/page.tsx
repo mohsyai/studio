@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { KeyRound, User as UserIcon } from 'lucide-react';
+import Image from 'next/image';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -77,7 +78,8 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
       <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
+        <CardHeader className="text-center items-center">
+           <Image src="/maleo-logo.png" alt="Maleo Logo" width={200} height={60} className="mb-4" />
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>Masukkan kredensial Anda untuk masuk</CardDescription>
         </CardHeader>
