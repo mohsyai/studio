@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import type { FC } from 'react';
-import type { Activity, Goal } from '@/lib/types';
+import type { Activity } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -19,15 +19,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin, PlusCircle, Trash2, Users, User, Upload, FileDown, Loader2, Pencil, Target } from 'lucide-react';
+import { MapPin, PlusCircle, Trash2, Users, User, Upload, FileDown, Loader2, Pencil } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  goals: Goal[];
   onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl' | 'treesPlanted'> & { photoUrl?: string, treesPlanted: number }) => void;
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
@@ -41,12 +38,11 @@ const activitySchema = z.object({
   motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
   photo: z.any().optional(),
-  goalId: z.string().optional(),
 });
 
 type ActivityFormData = z.infer<typeof activitySchema>;
 
-const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActivity, onUpdateActivity, onDeleteActivity }) => {
+const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity }) => {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
@@ -61,7 +57,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
       location: '',
       motivatorName: '',
       peopleInvolved: '',
-      goalId: '',
     }
   });
   
@@ -79,7 +74,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
         motivatorName: editingActivity.motivatorName,
         peopleInvolved: editingActivity.peopleInvolved,
         photo: undefined, // Don't pre-fill file input
-        goalId: editingActivity.goalId || '',
       });
     }
   }, [editingActivity, editForm]);
@@ -116,7 +110,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
       motivatorName: '',
       peopleInvolved: '',
       photo: undefined,
-      goalId: '',
     });
   };
 
@@ -262,10 +255,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
     }
   };
 
-  const getGoalNameById = (goalId?: string) => {
-    if (!goalId) return '-';
-    return goals.find(g => g.id === goalId)?.namaKegiatan || 'Tugas tidak ditemukan';
-  }
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -301,35 +290,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
                       <FormControl>
                         <Textarea placeholder="Contoh: Kegiatan ini bertujuan untuk..." {...field} />
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="goalId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Terkait Tugas</FormLabel>
-                       <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                           <div className="relative">
-                            <Target className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <SelectTrigger className="pl-9">
-                              <SelectValue placeholder="Pilih tugas terkait (opsional)" />
-                            </SelectTrigger>
-                          </div>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">Tidak ada</SelectItem>
-                          {goals.map(goal => (
-                            <SelectItem key={goal.id} value={goal.id}>
-                              {goal.namaKegiatan}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -436,7 +396,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Judul</TableHead>
-                  <TableHead>Tugas Terkait</TableHead>
                   <TableHead>Motivator</TableHead>
                   <TableHead>Orang Terlibat</TableHead>
                   <TableHead>Foto</TableHead>
@@ -452,7 +411,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
                         <p className="font-semibold truncate">{activity.title}</p>
                         <p className="text-xs text-muted-foreground truncate">{activity.description}</p>
                       </TableCell>
-                       <TableCell>{getGoalNameById(activity.goalId)}</TableCell>
                       <TableCell>{activity.motivatorName}</TableCell>
                       <TableCell className="max-w-[150px] truncate">{activity.peopleInvolved || '-'}</TableCell>
                       <TableCell>
@@ -482,7 +440,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>
@@ -527,34 +485,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
                   </FormItem>
                 )}
               />
-              <FormField
-                  control={editForm.control}
-                  name="goalId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Terkait Tugas</FormLabel>
-                       <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                           <div className="relative">
-                            <Target className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <SelectTrigger className="pl-9">
-                              <SelectValue placeholder="Pilih tugas terkait (opsional)" />
-                            </SelectTrigger>
-                          </div>
-                        </FormControl>
-                        <SelectContent>
-                           <SelectItem value="none">Tidak ada</SelectItem>
-                          {goals.map(goal => (
-                            <SelectItem key={goal.id} value={goal.id}>
-                              {goal.namaKegiatan}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
               <FormField
                 control={editForm.control}
                 name="motivatorName"
@@ -636,5 +566,3 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
 };
 
 export default ActivityLogTab;
-
-    
