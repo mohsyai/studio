@@ -427,10 +427,11 @@ export default function Home() {
   const filteredActivities = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
 
   const getTabListClassName = () => {
-    let cols = 2; // default for motivator
-    if (isAdmin) cols = 4;
-    if (isManager) cols = 3;
-    return `grid w-full mb-6 sm:w-auto grid-cols-${cols}`;
+    let baseClass = "grid w-full mb-6 sm:w-auto ";
+    if (isAdmin) return baseClass + "grid-cols-2 lg:grid-cols-4";
+    if (isManager) return baseClass + "grid-cols-2 lg:grid-cols-3";
+    if (isMotivator) return baseClass + "grid-cols-2 lg:grid-cols-4";
+    return baseClass;
   }
 
 
@@ -440,17 +441,20 @@ export default function Home() {
         <div className="container flex items-center justify-between h-16 max-w-7xl">
           <h1 className="text-2xl font-bold text-primary font-headline tracking-tight">PROGRAM MALEO</h1>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Halo, {currentUser.username}</span>
+            <span className="hidden sm:inline text-sm text-muted-foreground">Halo, {currentUser.username}</span>
             <Button variant="outline" size="sm" onClick={() => router.push('/profile')}>
-                <UserProfileIcon className="mr-2 h-4 w-4" />Profil
+                <UserProfileIcon className="mr-0 sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Profil</span>
             </Button>
             {isAdmin && (
                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/approve')}>
-                    <UserCheck className="mr-2 h-4 w-4" />Persetujuan
+                    <UserCheck className="mr-0 sm:mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Persetujuan</span>
                 </Button>
             )}
             <Button variant="ghost" size="sm" onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" /> Keluar
+                <LogOut className="mr-0 sm:mr-2 h-4 w-4" /> 
+                <span className="hidden sm:inline">Keluar</span>
             </Button>
           </div>
         </div>
@@ -458,21 +462,21 @@ export default function Home() {
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
            <TabsList className={getTabListClassName()}>
-            <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
+            <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</TabsTrigger>
             
             {(isMotivator || isAdmin) && (
-              <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
+              <TabsTrigger value="log"><ClipboardList className="mr-2 h-4 w-4" />Aktivitas</TabsTrigger>
             )}
 
             {isMotivator && (
-               <TabsTrigger value="weighing"><Scale className="mr-2" />Penimbangan</TabsTrigger>
+               <TabsTrigger value="weighing"><Scale className="mr-2 h-4 w-4" />Penimbangan</TabsTrigger>
             )}
             
             {(isManager || isAdmin) && (
-                <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
+                <TabsTrigger value="goals"><Target className="mr-2 h-4 w-4" />Tugas</TabsTrigger>
             )}
             
-            <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
+            <TabsTrigger value="waste-price"><WasteIcon className="mr-2 h-4 w-4" />Harga Sampah</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard">
@@ -533,5 +537,3 @@ export default function Home() {
     </div>
   );
 }
-
-    

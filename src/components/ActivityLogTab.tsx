@@ -168,9 +168,9 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
   const isAdmin = currentUser?.role === 'admin';
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       {!isAdmin && (
-        <div>
+        <div className="md:col-span-1">
           <Card>
             <CardHeader>
               <CardTitle>Catat Aktivitas Baru</CardTitle>
@@ -275,7 +275,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
           </Card>
         </div>
       )}
-      <div className={`${!isAdmin && 'col-span-full'}`}>
+      <div className={isAdmin ? 'col-span-full' : 'md:col-span-2'}>
         <Card>
           <CardHeader className="flex flex-row justify-between items-start">
             <div>
@@ -310,7 +310,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                       <TableCell>
                         <div className="flex gap-2">
                         {activity.photoUrls && activity.photoUrls.length > 0 ? (
-                          activity.photoUrls.map((url, index) => (
+                          activity.photoUrls.slice(0, 2).map((url, index) => (
                              <Image
                               key={index}
                               src={url}
@@ -352,12 +352,12 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       </div>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Edit Aktivitas</DialogTitle>
           </DialogHeader>
           <Form {...editForm}>
-            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4 max-h-[80vh] overflow-y-auto p-1">
               <FormField
                 control={editForm.control}
                 name="title"
@@ -435,7 +435,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className="sticky bottom-0 bg-background pt-4">
                 <DialogClose asChild>
                   <Button type="button" variant="secondary">Batal</Button>
                 </DialogClose>
