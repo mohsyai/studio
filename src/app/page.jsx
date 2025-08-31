@@ -83,6 +83,11 @@ const initialWastePrices = [
     { id: '18', code: 'LG-01', name: 'Kaleng (Kurma, Beruang, Kental Manis)', category: 'Logam', priceBSI: 700, priceBSU: 500, priceNasabah: 200 },
     { id: '19', code: 'LG-02', name: 'Alma Kaleng (Nescafe, Sprite)', category: 'Logam', priceBSI: 10000, priceBSU: 9500, priceNasabah: 8500 },
     { id: '20', code: 'LG-03', name: 'Alma Panci', category: 'Logam', priceBSI: 15000, priceBSU: 13000, priceNasabah: 10000 },
+    { id: '21', code: 'KS-01', name: 'Kertas Warna', category: 'Kertas', priceBSI: 700, priceBSU: 400, priceNasabah: 300 },
+    { id: '22', code: 'KS-02', name: 'Kertas HVS Jilid/Buku', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
+    { id: '23', code: 'KS-03', name: 'Kertas HVS Lembar (No Lem)', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
+    { id: '24', code: 'RT-01', name: 'Rak Telur', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
+    { id: '25', code: 'KD-01', name: 'Kardus/Duplek', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
 ];
 
 const initialWeighings = [];
@@ -595,5 +600,3 @@ export default function Home() {
     </div>
   );
 }
-
-
