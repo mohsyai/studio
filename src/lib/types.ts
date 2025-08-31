@@ -1,3 +1,4 @@
+
 export type Activity = {
   id: string;
   date: Date;
@@ -21,7 +22,6 @@ export type Goal = {
 export type Kpi = {
   totalPeople: number;
   totalActivities: number;
-  awarenessEvents: number;
   totalWaste: number;
 };
 

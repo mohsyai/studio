@@ -1,10 +1,11 @@
+
 "use client"
 
 import type { FC } from 'react';
 import type { Kpi, Goal, ChartData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, ListChecks, User } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 
@@ -30,10 +31,9 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
 const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData }) => {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
         <KpiCard title="Orang Terlibat" value={kpis.totalPeople} icon={<Users className="h-4 w-4 text-muted-foreground" />} description="Total partisipasi dalam kegiatan" />
         <KpiCard title="Total Kegiatan" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang telah dilaksanakan" />
-        <KpiCard title="Acara Kesadaran" value={kpis.awarenessEvents} icon={<Trophy className="h-4 w-4 text-muted-foreground" />} description="Workshop, sosialisasi, dll." />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

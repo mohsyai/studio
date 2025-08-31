@@ -2,15 +2,15 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import type { Activity, Goal, Kpi, ChartData, WastePrice } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LayoutDashboard, ClipboardList, Target, Leaf, Trash2 as WasteIcon } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
 import WastePriceTab from '@/components/WastePriceTab';
+import Image from 'next/image';
 
-const initialActivities: Activity[] = [
+const initialActivities = [
   {
     id: '1',
     date: new Date('2023-10-15T09:00:00'),
@@ -31,7 +31,7 @@ const initialActivities: Activity[] = [
   },
 ];
 
-const initialGoals: Goal[] = [
+const initialGoals = [
   {
     id: '1',
     kordinator: 'Rina',
@@ -48,7 +48,7 @@ const initialGoals: Goal[] = [
   }
 ];
 
-const initialWastePrices: WastePrice[] = [
+const initialWastePrices = [
     { id: '1', code: 'BOT-PLA', name: 'Botol Plastik', price: 2500 },
     { id: '2', code: 'KRD', name: 'Kardus', price: 1500 },
     { id: '3', code: 'KOR', name: 'Koran Bekas', price: 1200 },
@@ -56,9 +56,9 @@ const initialWastePrices: WastePrice[] = [
 
 
 export default function Home() {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [wastePrices, setWastePrices] = useState<WastePrice[]>([]);
+  const [activities, setActivities] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [wastePrices, setWastePrices] = useState([]);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function Home() {
     try {
       const storedActivities = localStorage.getItem('motivator-activities');
       if (storedActivities) {
-        const parsedActivities = JSON.parse(storedActivities).map((act: any) => ({
+        const parsedActivities = JSON.parse(storedActivities).map((act) => ({
           ...act,
           date: new Date(act.date),
           createdAt: new Date(act.createdAt),
@@ -78,7 +78,7 @@ export default function Home() {
 
       const storedGoals = localStorage.getItem('motivator-goals');
       if (storedGoals) {
-        const parsedGoals = JSON.parse(storedGoals).map((goal: any) => ({
+        const parsedGoals = JSON.parse(storedGoals).map((goal) => ({
           ...goal,
           deadline: new Date(goal.deadline),
         }));
@@ -121,59 +121,58 @@ export default function Home() {
   }, [wastePrices, isMounted]);
 
 
-  const handleAddActivity = (activity: Omit<Activity, 'id' | 'createdAt'>) => {
+  const handleAddActivity = (activity) => {
     setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date() }]);
   };
 
-  const handleUpdateActivity = (updatedActivity: Activity) => {
+  const handleUpdateActivity = (updatedActivity) => {
     setActivities(prev => prev.map(a => a.id === updatedActivity.id ? updatedActivity : a));
   };
 
-  const handleDeleteActivity = (id: string) => {
+  const handleDeleteActivity = (id) => {
     setActivities(prev => prev.filter(a => a.id !== id));
   };
 
-  const handleAddGoal = (goal: Omit<Goal, 'id'>) => {
+  const handleAddGoal = (goal) => {
     setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID() }]);
   };
   
-  const handleUpdateGoal = (updatedGoal: Goal) => {
+  const handleUpdateGoal = (updatedGoal) => {
     setGoals(prev => prev.map(g => g.id === updatedGoal.id ? updatedGoal : g));
   };
 
-  const handleDeleteGoal = (id: string) => {
+  const handleDeleteGoal = (id) => {
     setGoals(prev => prev.filter(g => g.id !== id));
   };
   
-  const handleAddWastePrice = (item: Omit<WastePrice, 'id'>) => {
+  const handleAddWastePrice = (item) => {
     setWastePrices(prev => [...prev, { ...item, id: crypto.randomUUID() }]);
   };
 
-  const handleUpdateWastePrice = (updatedItem: WastePrice) => {
+  const handleUpdateWastePrice = (updatedItem) => {
     setWastePrices(prev => prev.map(item => item.id === updatedItem.id ? updatedItem : item));
   };
 
-  const handleDeleteWastePrice = (id: string) => {
+  const handleDeleteWastePrice = (id) => {
     setWastePrices(prev => prev.filter(item => item.id !== id));
   };
   
-  const getPeopleCount = (peopleInvolved: string) => {
+  const getPeopleCount = (peopleInvolved) => {
     if (!peopleInvolved) return 0;
     const names = peopleInvolved.split(',').map(name => name.trim()).filter(Boolean);
     return names.length;
   };
 
-  const kpis = useMemo<Kpi>(() => {
+  const kpis = useMemo(() => {
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
       totalActivities: activities.length,
-      awarenessEvents: activities.filter(act => act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi')).length,
-      totalWaste: 0, // activities.reduce((sum, act) => sum + act.wasteCollected, 0),
+      totalWaste: 0,
     };
   }, [activities]);
 
- const chartData = useMemo<ChartData[]>(() => {
-    const dataByMonth: { [key: string]: { people: number } } = {};
+ const chartData = useMemo(() => {
+    const dataByMonth = {};
     activities.forEach(act => {
       const month = act.date.toLocaleString('default', { month: 'short' });
       if (!dataByMonth[month]) {
@@ -196,10 +195,14 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 w-full border-b bg-card">
         <div className="container flex items-center h-16 max-w-7xl">
-          <Leaf className="w-8 h-8 mr-2 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight font-headline">
-            MotivaTrack
-          </h1>
+          <Image
+            src="/maleo-logo.png"
+            alt="Maleo Logo"
+            width={150}
+            height={40}
+            className="object-contain"
+            priority
+          />
         </div>
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">

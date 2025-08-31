@@ -1,17 +1,15 @@
-import type { Metadata } from 'next';
+
 import { Toaster } from "@/components/ui/toaster";
 import './globals.css';
 
-export const metadata: Metadata = {
+export const metadata = {
   title: 'MotivaTrack',
   description: 'Aplikasi laporan kinerja motivator lingkungan',
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
