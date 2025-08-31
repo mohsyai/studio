@@ -8,7 +8,7 @@ import { id } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale, Users as UsersIcon } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
@@ -454,10 +454,16 @@ export default function Home() {
                 <span className="hidden sm:inline">Profil</span>
             </Button>
             {isAdmin && (
+               <>
+                <Button variant="outline" size="sm" onClick={() => router.push('/admin/management')}>
+                    <UsersIcon className="mr-0 sm:mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Pengurus</span>
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/approve')}>
                     <UserCheck className="mr-0 sm:mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">Persetujuan</span>
                 </Button>
+               </>
             )}
             <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="mr-0 sm:mr-2 h-4 w-4" /> 
@@ -545,3 +551,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

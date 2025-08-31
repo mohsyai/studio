@@ -74,3 +74,14 @@ export type User = {
     phoneNumber?: string;
     photoUrl?: string;
 };
+
+export type ManagementUser = {
+  id: string;
+  name: string;
+  position: 'bsi' | 'bsu' | 'nasabah';
+  bsuName?: string;
+  phone: string;
+  address: string;
+};
+
+    
