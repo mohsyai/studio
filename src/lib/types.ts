@@ -27,6 +27,13 @@ export type Kpi = {
   totalWaste: number;
 };
 
+export type WastePrice = {
+  id: string;
+  code: string;
+  name: string;
+  price: number;
+};
+
 export type GoalProgress = Goal & {
   current: number;
   progress: number;

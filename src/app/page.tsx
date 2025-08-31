@@ -2,12 +2,13 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import type { Activity, Goal, Kpi, ChartData } from '@/lib/types';
+import type { Activity, Goal, Kpi, ChartData, WastePrice } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Leaf } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Leaf, Trash2 as WasteIcon } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
+import WastePriceTab from '@/components/WastePriceTab';
 
 const initialActivities: Activity[] = [
   {
@@ -49,10 +50,17 @@ const initialGoals: Goal[] = [
   }
 ];
 
+const initialWastePrices: WastePrice[] = [
+    { id: '1', code: 'BOT-PLA', name: 'Botol Plastik', price: 2500 },
+    { id: '2', code: 'KRD', name: 'Kardus', price: 1500 },
+    { id: '3', code: 'KOR', name: 'Koran Bekas', price: 1200 },
+];
+
 
 export default function Home() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [wastePrices, setWastePrices] = useState<WastePrice[]>([]);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -80,10 +88,19 @@ export default function Home() {
       } else {
         setGoals(initialGoals);
       }
+      
+      const storedWastePrices = localStorage.getItem('motivator-waste-prices');
+      if (storedWastePrices) {
+        setWastePrices(JSON.parse(storedWastePrices));
+      } else {
+        setWastePrices(initialWastePrices);
+      }
+
     } catch (error) {
         console.error("Failed to parse from localStorage", error);
         setActivities(initialActivities);
         setGoals(initialGoals);
+        setWastePrices(initialWastePrices);
     }
   }, []);
 
@@ -98,6 +115,12 @@ export default function Home() {
       localStorage.setItem('motivator-goals', JSON.stringify(goals));
     }
   }, [goals, isMounted]);
+  
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem('motivator-waste-prices', JSON.stringify(wastePrices));
+    }
+  }, [wastePrices, isMounted]);
 
 
   const handleAddActivity = (activity: Omit<Activity, 'id' | 'createdAt'>) => {
@@ -122,6 +145,18 @@ export default function Home() {
 
   const handleDeleteGoal = (id: string) => {
     setGoals(prev => prev.filter(g => g.id !== id));
+  };
+  
+  const handleAddWastePrice = (item: Omit<WastePrice, 'id'>) => {
+    setWastePrices(prev => [...prev, { ...item, id: crypto.randomUUID() }]);
+  };
+
+  const handleUpdateWastePrice = (updatedItem: WastePrice) => {
+    setWastePrices(prev => prev.map(item => item.id === updatedItem.id ? updatedItem : item));
+  };
+
+  const handleDeleteWastePrice = (id: string) => {
+    setWastePrices(prev => prev.filter(item => item.id !== id));
   };
   
   const getPeopleCount = (peopleInvolved: string) => {
@@ -174,10 +209,11 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-4">
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Activity Log</TabsTrigger>
             <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
+            <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard">
@@ -197,6 +233,14 @@ export default function Home() {
               onAddGoal={handleAddGoal}
               onUpdateGoal={handleUpdateGoal}
               onDeleteGoal={handleDeleteGoal}
+            />
+          </TabsContent>
+          <TabsContent value="waste-price">
+            <WastePriceTab 
+              wastePrices={wastePrices}
+              onAddWastePrice={handleAddWastePrice}
+              onUpdateWastePrice={handleUpdateWastePrice}
+              onDeleteWastePrice={handleDeleteWastePrice}
             />
           </TabsContent>
 
