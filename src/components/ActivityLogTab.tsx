@@ -25,7 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl' | 'treesPlanted'> & { photoUrl?: string, treesPlanted: number }) => void;
+  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl'> & { photoUrl?: string }) => void;
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
 }
@@ -85,7 +85,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
 
   const onSubmit: SubmitHandler<ActivityFormData> = (data) => {
     const { photo, ...activityData } = data;
-    const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || '', treesPlanted: 0 };
+    const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || ''};
 
 
     if (photo instanceof File) {

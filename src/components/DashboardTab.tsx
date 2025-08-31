@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, ListChecks, User } from "lucide-react"
+import { Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, ListChecks, User } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 
@@ -88,7 +88,6 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData }) => {
                         }}
                     />
                     <Legend iconSize={10} />
-                    <Bar dataKey="PohonDitanam" fill="hsl(var(--primary))" name="Pohon Ditanam" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="OrangTerlibat" fill="hsl(var(--accent))" name="Orang Terlibat" radius={[4, 4, 0, 0]} />
                 </BarChart>
                 </ResponsiveContainer>

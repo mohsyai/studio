@@ -19,7 +19,6 @@ const initialActivities: Activity[] = [
     peopleInvolved: 'Ahmad, Budi, Chandra, 50 sukarelawan lainnya',
     motivatorName: 'Budi Santoso',
     createdAt: new Date('2023-10-15T09:00:00'),
-    treesPlanted: 100,
   },
   {
     id: '2',
@@ -29,7 +28,6 @@ const initialActivities: Activity[] = [
     peopleInvolved: 'Warga RW 05 (35 orang)',
     motivatorName: 'Siti Aminah',
     createdAt: new Date('2023-11-22T14:00:00'),
-    treesPlanted: 0,
   },
 ];
 
@@ -167,7 +165,6 @@ export default function Home() {
 
   const kpis = useMemo<Kpi>(() => {
     return {
-      totalTrees: activities.reduce((sum, act) => sum + act.treesPlanted, 0),
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
       totalActivities: activities.length,
       awarenessEvents: activities.filter(act => act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi')).length,
@@ -176,19 +173,17 @@ export default function Home() {
   }, [activities]);
 
  const chartData = useMemo<ChartData[]>(() => {
-    const dataByMonth: { [key: string]: { trees: number, people: number } } = {};
+    const dataByMonth: { [key: string]: { people: number } } = {};
     activities.forEach(act => {
       const month = act.date.toLocaleString('default', { month: 'short' });
       if (!dataByMonth[month]) {
-        dataByMonth[month] = { trees: 0, people: 0 };
+        dataByMonth[month] = { people: 0 };
       }
-      dataByMonth[month].trees += act.treesPlanted;
       dataByMonth[month].people += getPeopleCount(act.peopleInvolved);
     });
 
     return Object.keys(dataByMonth).map(month => ({
       month,
-      PohonDitanam: dataByMonth[month].trees,
       OrangTerlibat: dataByMonth[month].people,
     })).slice(-6); // show last 6 months
   }, [activities]);

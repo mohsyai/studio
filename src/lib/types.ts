@@ -5,7 +5,6 @@ export type Activity = {
   description?: string;
   location: string;
   peopleInvolved: string; // Changed from number to string to store names
-  treesPlanted: number;
   photoUrl?: string;
   motivatorName: string;
   createdAt: Date;
@@ -20,7 +19,6 @@ export type Goal = {
 };
 
 export type Kpi = {
-  totalTrees: number;
   totalPeople: number;
   totalActivities: number;
   awarenessEvents: number;
@@ -41,6 +39,5 @@ export type GoalProgress = Goal & {
 
 export type ChartData = {
   month: string;
-  PohonDitanam: number;
   OrangTerlibat: number;
 };
