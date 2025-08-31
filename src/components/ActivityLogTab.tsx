@@ -167,6 +167,8 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     setIsEditDialogOpen(false);
   };
   
+  const isAdmin = currentUser?.role === 'admin';
+
   return (
     <div className="grid grid-cols-1 gap-6">
       <div>
@@ -280,10 +282,12 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 <CardTitle>Riwayat Aktivitas</CardTitle>
                 <CardDescription>Daftar semua kegiatan yang telah dicatat.</CardDescription>
             </div>
-             <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
-                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-                Unduh PDF
-            </Button>
+             {isAdmin && (
+                <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
+                    {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                    Unduh PDF
+                </Button>
+             )}
           </CardHeader>
           <CardContent>
             <div className="relative w-full overflow-auto border rounded-md">
