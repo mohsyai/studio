@@ -5,7 +5,7 @@ export type Activity = {
   title: string;
   description?: string;
   location: string;
-  peopleInvolved: string; // Changed from number to string to store names
+  peopleInvolved: string;
   photoUrls?: string[];
   motivatorName: string;
   createdAt: Date;
@@ -40,3 +40,12 @@ export type ChartData = {
   month: string;
   OrangTerlibat: number;
 };
+
+export type User = {
+    id: string;
+    username: string;
+    password?: string; // Should be hashed in a real app
+    role: 'admin' | 'motivator';
+    approved: boolean;
+};
+

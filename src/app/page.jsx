@@ -2,12 +2,14 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Leaf, Trash2 as WasteIcon } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
 import WastePriceTab from '@/components/WastePriceTab';
+import { Button } from '@/components/ui/button';
 
 const initialActivities = [
   {
@@ -59,14 +61,23 @@ const initialWastePrices = [
 
 
 export default function Home() {
+  const router = useRouter();
   const [activities, setActivities] = useState([]);
   const [goals, setGoals] = useState([]);
   const [wastePrices, setWastePrices] = useState([]);
   const [isMounted, setIsMounted] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     setIsMounted(true);
     try {
+      const user = localStorage.getItem('currentUser');
+      if (!user) {
+        router.push('/login');
+      } else {
+        setCurrentUser(JSON.parse(user));
+      }
+
       const storedActivities = localStorage.getItem('motivator-activities');
       if (storedActivities) {
         const parsedActivities = JSON.parse(storedActivities).map((act) => ({
@@ -103,7 +114,7 @@ export default function Home() {
         setGoals(initialGoals);
         setWastePrices(initialWastePrices);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (isMounted) {
@@ -123,6 +134,10 @@ export default function Home() {
     }
   }, [wastePrices, isMounted]);
 
+  const handleLogout = () => {
+    localStorage.removeItem('currentUser');
+    router.push('/login');
+  };
 
   const handleAddActivity = (activity) => {
     setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date() }]);
@@ -200,24 +215,41 @@ export default function Home() {
     })).slice(-6); // show last 6 months
   }, [activities]);
   
-  if (!isMounted) {
+  if (!isMounted || !currentUser) {
     return null; // or a loading spinner
   }
+  
+  const isAdmin = currentUser?.role === 'admin';
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 w-full border-b bg-card">
-        <div className="container flex items-center h-16 max-w-7xl">
+        <div className="container flex items-center justify-between h-16 max-w-7xl">
           <h1 className="text-2xl font-bold text-primary font-headline tracking-tight">Laporan Motivator</h1>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Halo, {currentUser.username}</span>
+            {isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => router.push('/admin/approve')}>
+                    <UserCheck className="mr-2" />Persetujuan
+                </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+                <LogOut className="mr-2" /> Keluar
+            </Button>
+          </div>
         </div>
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-4">
+          <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-2'}`}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
-            <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
-            <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
+            {isAdmin && (
+              <>
+                <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
+                <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
+              </>
+            )}
           </TabsList>
 
           <TabsContent value="dashboard">
@@ -231,22 +263,26 @@ export default function Home() {
               onDeleteActivity={handleDeleteActivity}
             />
           </TabsContent>
-          <TabsContent value="goals">
-            <GoalsTab 
-              goals={goals} 
-              onAddGoal={handleAddGoal}
-              onUpdateGoal={handleUpdateGoal}
-              onDeleteGoal={handleDeleteGoal}
-            />
-          </TabsContent>
-          <TabsContent value="waste-price">
-            <WastePriceTab 
-              wastePrices={wastePrices}
-              onAddWastePrice={handleAddWastePrice}
-              onUpdateWastePrice={handleUpdateWastePrice}
-              onDeleteWastePrice={handleDeleteWastePrice}
-            />
-          </TabsContent>
+          {isAdmin && (
+            <>
+              <TabsContent value="goals">
+                <GoalsTab 
+                  goals={goals} 
+                  onAddGoal={handleAddGoal}
+                  onUpdateGoal={handleUpdateGoal}
+                  onDeleteGoal={handleDeleteGoal}
+                />
+              </TabsContent>
+              <TabsContent value="waste-price">
+                <WastePriceTab 
+                  wastePrices={wastePrices}
+                  onAddWastePrice={handleAddWastePrice}
+                  onUpdateWastePrice={handleUpdateWastePrice}
+                  onDeleteWastePrice={handleDeleteWastePrice}
+                />
+              </TabsContent>
+            </>
+          )}
 
         </Tabs>
       </main>
