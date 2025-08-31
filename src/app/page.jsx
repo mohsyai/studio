@@ -313,13 +313,13 @@ export default function Home() {
                     
                     const imgHeight = (img.height * colWidth) / img.width;
                     
-                    if(i % numCols === 0) { // New row
-                       if (i > 0) { // Move yPos down after completing a row
-                          yPos += maxHeightInRow + 5;
-                       }
+                    if(i > 0 && i % numCols === 0) { // New row
+                       yPos += maxHeightInRow + 5;
                        checkAndAddPage(imgHeight + 5);
                        currentX = margin;
                        maxHeightInRow = 0;
+                    } else if (i === 0) { // First image in the set
+                       checkAndAddPage(imgHeight + 5);
                     }
                     
                     pdf.addImage(photoUrl, 'JPEG', currentX, yPos, colWidth, imgHeight);
@@ -418,12 +418,10 @@ export default function Home() {
           <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
-             <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
             {isAdmin && (
-              <>
                 <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
-              </>
             )}
+            <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard">
@@ -446,6 +444,16 @@ export default function Home() {
               currentUser={currentUser}
             />
           </TabsContent>
+          {isAdmin && (
+            <TabsContent value="goals">
+                <GoalsTab 
+                  goals={goals} 
+                  onAddGoal={handleAddGoal}
+                  onUpdateGoal={handleUpdateGoal}
+                  onDeleteGoal={handleDeleteGoal}
+                />
+            </TabsContent>
+          )}
           <TabsContent value="waste-price">
                 <WastePriceTab 
                   wastePrices={wastePrices}
@@ -453,19 +461,7 @@ export default function Home() {
                   onUpdateWastePrice={handleUpdateWastePrice}
                   onDeleteWastePrice={handleDeleteWastePrice}
                 />
-              </TabsContent>
-          {isAdmin && (
-            <>
-              <TabsContent value="goals">
-                <GoalsTab 
-                  goals={goals} 
-                  onAddGoal={handleAddGoal}
-                  onUpdateGoal={handleUpdateGoal}
-                  onDeleteGoal={handleDeleteGoal}
-                />
-              </TabsContent>
-            </>
-          )}
+          </TabsContent>
 
         </Tabs>
       </main>
