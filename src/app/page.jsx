@@ -197,9 +197,9 @@ export default function Home() {
           <Image
             src="/maleo-logo.png"
             alt="Maleo Logo"
-            width={150}
-            height={40}
-            className="object-contain w-32 md:w-40"
+            width={500}
+            height={133}
+            className="object-contain w-40 md:w-48"
             priority
           />
         </div>
