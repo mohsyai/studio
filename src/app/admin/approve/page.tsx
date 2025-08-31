@@ -8,8 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
-import { Check, ArrowLeft } from 'lucide-react';
+import { Check, ArrowLeft, Shield, Briefcase, User as UserIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+
+const roleIcons = {
+    admin: <Shield className="mr-2 h-5 w-5 text-primary" />,
+    manager: <Briefcase className="mr-2 h-5 w-5 text-accent-foreground" />,
+    motivator: <UserIcon className="mr-2 h-5 w-5 text-muted-foreground" />
+};
 
 export default function ApprovalPage() {
     const router = useRouter();
@@ -71,7 +77,10 @@ export default function ApprovalPage() {
                                 {unapprovedUsers.length > 0 ? (
                                     unapprovedUsers.map(user => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-medium">{user.username}</TableCell>
+                                            <TableCell className="font-medium flex items-center">
+                                                {roleIcons[user.role as keyof typeof roleIcons] || <UserIcon className="mr-2 h-5 w-5 text-muted-foreground" />}
+                                                <span>{user.username}</span>
+                                            </TableCell>
                                             <TableCell>
                                                 <Badge variant={user.role === 'manager' ? 'secondary' : 'outline'}>
                                                   {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
