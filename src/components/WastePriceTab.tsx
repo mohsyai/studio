@@ -27,6 +27,7 @@ interface WastePriceTabProps {
   onAddWastePrice: (item: Omit<WastePrice, 'id'>) => void;
   onUpdateWastePrice: (item: WastePrice) => void;
   onDeleteWastePrice: (id: string) => void;
+  currentUser: any;
 }
 
 const wastePriceSchema = z.object({
@@ -49,7 +50,7 @@ const wastePriceSchema = z.object({
 
 type WastePriceFormData = z.infer<typeof wastePriceSchema>;
 
-const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, onUpdateWastePrice, onDeleteWastePrice }) => {
+const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, onUpdateWastePrice, onDeleteWastePrice, currentUser }) => {
   const { toast } = useToast();
   const [editingItem, setEditingItem] = useState<WastePrice | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -89,6 +90,19 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
     setIsEditDialogOpen(true);
   }
 
+  const handleOpenAddDialog = () => {
+    setEditingItem(null);
+    form.reset({
+      code: '',
+      category: '',
+      name: '',
+      priceBSI: 0,
+      priceBSU: 0,
+      priceNasabah: 0,
+    });
+    setIsEditDialogOpen(true);
+  };
+
   const onSubmit: SubmitHandler<WastePriceFormData> = (data) => {
     onAddWastePrice(data);
     toast({
@@ -103,6 +117,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
         priceBSU: 0,
         priceNasabah: 0,
     });
+    setIsEditDialogOpen(false);
   };
   
   const onEditSubmit: SubmitHandler<WastePriceFormData> = (data) => {
@@ -178,6 +193,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
     }
   };
 
+  const isAdmin = currentUser?.role === 'admin';
 
   return (
     <div className="grid gap-6 md:grid-cols-1">
@@ -191,9 +207,9 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
             <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
           </div>
            <div className="flex gap-2">
-             <Button variant="outline" size="sm" onClick={() => handleOpenEditDialog({} as WastePrice)}>
+             {isAdmin && <Button variant="outline" size="sm" onClick={handleOpenAddDialog}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Tambah Harga
-            </Button>
+            </Button>}
             <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
               {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
               Unduh PDF
@@ -211,7 +227,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
                 <TableHead>Harga BSI</TableHead>
                 <TableHead>Harga BSU</TableHead>
                 <TableHead>Harga Nasabah</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
+                {isAdmin && <TableHead className="text-right">Aksi</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -224,19 +240,19 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
                     <TableCell>{formatCurrency(item.priceBSI)}</TableCell>
                     <TableCell>{formatCurrency(item.priceBSU)}</TableCell>
                     <TableCell>{formatCurrency(item.priceNasabah)}</TableCell>
-                    <TableCell className="text-right">
+                    {isAdmin && <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(item)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => onDeleteWastePrice(item.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
-                    </TableCell>
+                    </TableCell>}
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
+                  <TableCell colSpan={isAdmin ? 7 : 6} className="h-24 text-center">
                     Belum ada harga sampah yang ditambahkan.
                   </TableCell>
                 </TableRow>
@@ -371,3 +387,5 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 };
 
 export default WastePriceTab;
+
+    

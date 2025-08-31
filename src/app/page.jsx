@@ -8,11 +8,12 @@ import { id } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2 } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
 import WastePriceTab from '@/components/WastePriceTab';
+import WeighingTab from '@/components/WeighingTab';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
@@ -79,6 +80,8 @@ const initialWastePrices = [
     { id: '17', code: '50-04', name: 'Blow Oli Mesran (Pisah Warna)', category: 'Plastik', priceBSI: 2500, priceBSU: 2000, priceNasabah: 1700 },
 ];
 
+const initialWeighings = [];
+
 
 export default function Home() {
   const router = useRouter();
@@ -86,6 +89,7 @@ export default function Home() {
   const [activities, setActivities] = useState([]);
   const [goals, setGoals] = useState([]);
   const [wastePrices, setWastePrices] = useState([]);
+  const [weighings, setWeighings] = useState([]);
   const [isMounted, setIsMounted] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [allUsers, setAllUsers] = useState([]);
@@ -134,11 +138,24 @@ export default function Home() {
         setWastePrices(initialWastePrices);
       }
 
+      const storedWeighings = localStorage.getItem('motivator-weighings');
+      if (storedWeighings) {
+        const parsedWeighings = JSON.parse(storedWeighings).map((w) => ({
+          ...w,
+          date: new Date(w.date),
+        }));
+        setWeighings(parsedWeighings);
+      } else {
+        setWeighings(initialWeighings);
+      }
+
+
     } catch (error) {
         console.error("Failed to parse from localStorage", error);
         setActivities(initialActivities);
         setGoals(initialGoals);
         setWastePrices(initialWastePrices);
+        setWeighings(initialWeighings);
     }
   }, [router]);
 
@@ -159,6 +176,12 @@ export default function Home() {
       localStorage.setItem('motivator-waste-prices', JSON.stringify(wastePrices));
     }
   }, [wastePrices, isMounted]);
+  
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem('motivator-weighings', JSON.stringify(weighings));
+    }
+  }, [weighings, isMounted]);
 
   const handleLogout = () => {
     localStorage.removeItem('currentUser');
@@ -199,6 +222,10 @@ export default function Home() {
 
   const handleDeleteWastePrice = (id) => {
     setWastePrices(prev => prev.filter(item => item.id !== id));
+  };
+
+  const handleAddWeighing = (weighing) => {
+    setWeighings(prev => [...prev, { ...weighing, id: crypto.randomUUID(), date: new Date(), motivatorName: currentUser?.username || 'Unknown' }]);
   };
   
   const getPeopleCount = (peopleInvolved) => {
@@ -415,9 +442,12 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
+           <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-4'}`}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
+            {!isAdmin && (
+               <TabsTrigger value="weighing"><Scale className="mr-2" />Penimbangan</TabsTrigger>
+            )}
             {isAdmin && (
                 <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
             )}
@@ -444,6 +474,15 @@ export default function Home() {
               currentUser={currentUser}
             />
           </TabsContent>
+           {!isAdmin && (
+            <TabsContent value="weighing">
+                <WeighingTab
+                  weighings={weighings.filter(w => w.motivatorName === currentUser.username)}
+                  wastePrices={wastePrices}
+                  onAddWeighing={handleAddWeighing}
+                />
+            </TabsContent>
+           )}
           {isAdmin && (
             <TabsContent value="goals">
                 <GoalsTab 
@@ -460,6 +499,7 @@ export default function Home() {
                   onAddWastePrice={handleAddWastePrice}
                   onUpdateWastePrice={handleUpdateWastePrice}
                   onDeleteWastePrice={handleDeleteWastePrice}
+                  currentUser={currentUser}
                 />
           </TabsContent>
 
@@ -468,3 +508,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

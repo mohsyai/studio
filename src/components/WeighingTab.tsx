@@ -1,0 +1,212 @@
+
+"use client";
+
+import { type FC } from 'react';
+import type { Weighing, WastePrice } from '@/lib/types';
+import { useForm, type SubmitHandler } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Building, PlusCircle, Users, Weight } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast";
+
+interface WeighingTabProps {
+  weighings: Weighing[];
+  wastePrices: WastePrice[];
+  onAddWeighing: (weighing: Omit<Weighing, 'id' | 'date' | 'motivatorName'>) => void;
+}
+
+const weighingSchema = z.object({
+  bsuName: z.string().min(1, "Nama BSU wajib diisi."),
+  wasteId: z.string().min(1, "Jenis sampah wajib dipilih."),
+  weight: z.preprocess(
+    (a) => parseFloat(z.string().parse(a)),
+    z.number().positive("Total penimbangan harus angka positif.")
+  ),
+  customerCount: z.preprocess(
+    (a) => parseInt(z.string().parse(a), 10),
+    z.number().int().positive("Jumlah nasabah harus angka positif.")
+  ),
+});
+
+type WeighingFormData = z.infer<typeof weighingSchema>;
+
+const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighing }) => {
+  const { toast } = useToast();
+
+  const form = useForm<WeighingFormData>({
+    resolver: zodResolver(weighingSchema),
+    defaultValues: {
+      bsuName: '',
+      wasteId: '',
+      weight: 0,
+      customerCount: 1,
+    }
+  });
+
+  const onSubmit: SubmitHandler<WeighingFormData> = (data) => {
+    onAddWeighing(data);
+    toast({
+      title: "Sukses!",
+      description: "Data penimbangan berhasil dicatat.",
+    });
+    form.reset();
+  };
+
+  const getWasteNameById = (id: string) => {
+    return wastePrices.find(wp => wp.id === id)?.name || 'Tidak diketahui';
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-1">
+        <Card>
+          <CardHeader>
+            <CardTitle>Catat Penimbangan</CardTitle>
+            <CardDescription>Isi detail penimbangan sampah dari nasabah.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="bsuName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nama BSU</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                           <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                           <Input placeholder="Masukkan Nama Bank Sampah Unit" {...field} className="pl-9"/>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                    control={form.control}
+                    name="wasteId"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Jenis Sampah</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Pilih jenis sampah yang ditimbang" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            {wastePrices.map(wp => (
+                                <SelectItem key={wp.id} value={wp.id}>
+                                {wp.name} ({wp.category})
+                                </SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="weight"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Total Penimbangan (kg)</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                            <Weight className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input type="number" placeholder="Contoh: 5.5" {...field} className="pl-9" />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="customerCount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Jumlah Nasabah Menimbang</FormLabel>
+                      <FormControl>
+                         <div className="relative">
+                            <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input type="number" placeholder="Contoh: 3" {...field} className="pl-9" />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                  <PlusCircle className="mr-2 h-4 w-4" /> Catat Penimbangan
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="lg:col-span-2">
+        <Card>
+          <CardHeader>
+              <CardTitle>Riwayat Penimbangan</CardTitle>
+              <CardDescription>Daftar semua penimbangan yang telah dicatat.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="relative w-full overflow-auto border rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tanggal</TableHead>
+                  <TableHead>Nama BSU</TableHead>
+                  <TableHead>Jenis Sampah</TableHead>
+                  <TableHead>Berat (kg)</TableHead>
+                  <TableHead>Jumlah Nasabah</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {weighings.length > 0 ? (
+                  weighings.sort((a,b) => b.date.getTime() - a.date.getTime()).map((weighing) => (
+                    <TableRow key={weighing.id}>
+                      <TableCell className="font-medium whitespace-nowrap">{format(weighing.date, 'd MMM yyyy, HH:mm', {locale: id})}</TableCell>
+                      <TableCell>{weighing.bsuName}</TableCell>
+                      <TableCell>{getWasteNameById(weighing.wasteId)}</TableCell>
+                      <TableCell>{weighing.weight} kg</TableCell>
+                      <TableCell>{weighing.customerCount}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                      Belum ada data penimbangan yang dicatat.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default WeighingTab;
+
+    
