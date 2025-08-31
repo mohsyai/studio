@@ -5,10 +5,11 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData, Activity } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2, Clock } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2, Clock, FileDown, Loader2 } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 import { Avatar, AvatarFallback } from './ui/avatar';
+import { Button } from './ui/button';
 
 
 interface DashboardTabProps {
@@ -17,6 +18,8 @@ interface DashboardTabProps {
   chartData: ChartData[];
   isAdmin: boolean;
   activities: Activity[];
+  onDownloadPdf: () => void;
+  isDownloading: boolean;
 }
 
 const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode; description: string }> = ({ title, value, icon, description }) => (
@@ -32,7 +35,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, activities }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, activities, onDownloadPdf, isDownloading }) => {
   const recentActivities = activities
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 5);
@@ -112,11 +115,17 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
 
        {isAdmin && (
         <Card>
-          <CardHeader>
-            <CardTitle>Aktivitas Terbaru</CardTitle>
-            <CardDescription>
-              Daftar 5 aktivitas terakhir yang dikirim oleh motivator.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Aktivitas Terbaru</CardTitle>
+              <CardDescription>
+                Daftar 5 aktivitas terakhir yang dikirim oleh motivator.
+              </CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
+                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                Unduh Laporan
+            </Button>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -151,5 +160,3 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
 }
 
 export default DashboardTab;
-
-    

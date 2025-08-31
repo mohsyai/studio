@@ -3,13 +3,19 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2 } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
 import WastePriceTab from '@/components/WastePriceTab';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+
 
 const initialActivities = [
   {
@@ -62,12 +68,14 @@ const initialWastePrices = [
 
 export default function Home() {
   const router = useRouter();
+  const { toast } = useToast();
   const [activities, setActivities] = useState([]);
   const [goals, setGoals] = useState([]);
   const [wastePrices, setWastePrices] = useState([]);
   const [isMounted, setIsMounted] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [allUsers, setAllUsers] = useState([]);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -196,6 +204,145 @@ export default function Home() {
     return names.length;
   };
 
+  const handleDownloadPdf = async () => {
+    if (activities.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Tidak ada data",
+        description: "Tidak ada aktivitas untuk diunduh.",
+      });
+      return;
+    }
+    setIsDownloading(true);
+
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
+      let yPos = margin;
+
+      const addHeader = () => {
+        pdf.setFontSize(18);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Laporan Aktivitas Motivator Lingkungan', pageWidth / 2, yPos, { align: 'center' });
+        yPos += 10;
+        
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(`Tanggal Laporan: ${format(new Date(), 'd MMMM yyyy', { locale: id })}`, pageWidth / 2, yPos, { align: 'center' });
+        yPos += 10;
+        
+        pdf.setLineWidth(0.5);
+        pdf.line(margin, yPos, pageWidth - margin, yPos);
+        yPos += 10;
+      };
+
+      const checkAndAddPage = (requiredHeight) => {
+        if (yPos + requiredHeight > pageHeight - margin) {
+            pdf.addPage();
+            yPos = margin;
+            // Optionally re-add header on new page
+            // addHeader(); 
+        }
+      }
+
+      addHeader();
+
+      for (const activity of activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime())) {
+          checkAndAddPage(40); // Estimate minimum height for text
+
+          pdf.setFontSize(12);
+          pdf.setFont('helvetica', 'bold');
+          const splitTitle = pdf.splitTextToSize(activity.title, contentWidth);
+          pdf.text(splitTitle, margin, yPos);
+          yPos += splitTitle.length * 5 + 3;
+
+
+          pdf.setFontSize(10);
+          pdf.setFont('helvetica', 'normal');
+          
+          if(activity.description) {
+            const splitDescription = pdf.splitTextToSize(activity.description, contentWidth);
+            checkAndAddPage(splitDescription.length * 5);
+            pdf.text(splitDescription, margin, yPos);
+            yPos += splitDescription.length * 5 + 3;
+          }
+
+          const details = [
+              `Tanggal: ${format(activity.date, 'd MMM yyyy, HH:mm', { locale: id })}`,
+              `Motivator: ${activity.motivatorName}`,
+              `Lokasi: ${activity.location}`,
+              `Orang Terlibat: ${activity.peopleInvolved || '-'}`
+          ];
+
+          details.forEach(detail => {
+              checkAndAddPage(5);
+              pdf.text(detail, margin, yPos);
+              yPos += 5;
+          });
+          yPos += 5;
+
+          if (activity.photoUrls && activity.photoUrls.length > 0) {
+              const numCols = 2;
+              const colWidth = (contentWidth - (numCols - 1) * 5) / numCols;
+              let currentX = margin;
+              let maxHeightInRow = 0;
+
+              for (let i = 0; i < activity.photoUrls.length; i++) {
+                const photoUrl = activity.photoUrls[i];
+                try {
+                    const img = new window.Image();
+                    img.src = photoUrl;
+                    await new Promise(resolve => img.onload = resolve);
+                    
+                    const imgHeight = (img.height * colWidth) / img.width;
+                    
+                    if(i % numCols === 0) { // New row
+                       if (i > 0) { // Move yPos down after completing a row
+                          yPos += maxHeightInRow + 5;
+                       }
+                       checkAndAddPage(imgHeight + 5);
+                       currentX = margin;
+                       maxHeightInRow = 0;
+                    }
+                    
+                    pdf.addImage(photoUrl, 'JPEG', currentX, yPos, colWidth, imgHeight);
+                    currentX += colWidth + 5;
+                    maxHeightInRow = Math.max(maxHeightInRow, imgHeight);
+
+                } catch (e) {
+                    console.error("Error loading image for PDF", e);
+                    checkAndAddPage(10);
+                    pdf.text('Gagal memuat gambar.', currentX, yPos);
+                    currentX += colWidth + 5;
+                }
+              }
+              yPos += maxHeightInRow + 5;
+          }
+          
+          yPos += 5;
+          checkAndAddPage(10);
+          pdf.setLineWidth(0.2);
+          pdf.line(margin, yPos, contentWidth + margin, yPos);
+          yPos += 10;
+      }
+
+      pdf.save(`laporan-aktivitas-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate PDF", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Membuat PDF",
+        description: "Terjadi kesalahan saat membuat file PDF.",
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+
   const kpis = useMemo(() => {
     const totalMotivators = allUsers.filter(u => u.role === 'motivator').length;
     const activitiesForUser = currentUser?.role === 'admin' ? activities : activities.filter(act => act.motivatorName === currentUser.username);
@@ -266,7 +413,15 @@ export default function Home() {
           </TabsList>
 
           <TabsContent value="dashboard">
-            <DashboardTab kpis={kpis} goals={goals} chartData={chartData} isAdmin={isAdmin} activities={activities} />
+            <DashboardTab 
+                kpis={kpis} 
+                goals={goals} 
+                chartData={chartData} 
+                isAdmin={isAdmin} 
+                activities={activities}
+                onDownloadPdf={handleDownloadPdf}
+                isDownloading={isDownloading}
+            />
           </TabsContent>
           <TabsContent value="log">
             <ActivityLogTab 
@@ -275,6 +430,8 @@ export default function Home() {
               onUpdateActivity={handleUpdateActivity}
               onDeleteActivity={handleDeleteActivity}
               currentUser={currentUser}
+              onDownloadPdf={handleDownloadPdf}
+              isDownloading={isDownloading}
             />
           </TabsContent>
           {isAdmin && (
@@ -304,4 +461,3 @@ export default function Home() {
   );
 }
 
-    

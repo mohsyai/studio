@@ -10,17 +10,16 @@ import { z } from 'zod';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import Image from 'next/image';
-import jsPDF from 'jspdf';
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin, PlusCircle, Trash2, Users, User, Upload, FileDown, Loader2, Pencil } from 'lucide-react';
+import { MapPin, PlusCircle, Trash2, Users, Upload, FileDown, Loader2, Pencil } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 interface ActivityLogTabProps {
   activities: Activity[];
@@ -28,6 +27,8 @@ interface ActivityLogTabProps {
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
   currentUser: any;
+  onDownloadPdf: () => void;
+  isDownloading: boolean;
 }
 
 const activitySchema = z.object({
@@ -37,6 +38,7 @@ const activitySchema = z.object({
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
   photos: z.custom<FileList>().refine(files => files && files.length >= 2, "Minimal 2 foto wajib diunggah."),
+  motivatorName: z.string().optional(),
 });
 
 const editActivitySchema = activitySchema.extend({
@@ -46,9 +48,8 @@ const editActivitySchema = activitySchema.extend({
 
 type ActivityFormData = z.infer<typeof activitySchema>;
 
-const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity, currentUser }) => {
+const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity, currentUser, onDownloadPdf, isDownloading }) => {
   const { toast } = useToast();
-  const [isDownloading, setIsDownloading] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
@@ -94,7 +95,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
         description: activity.description || '',
         location: activity.location,
         motivatorName: activity.motivatorName,
-        peopleInvolved: activity.peopleInvolved,
+        peopleInvolved: activity.peopleInvolved || '',
         photos: undefined,
       });
     setIsEditDialogOpen(true);
@@ -166,139 +167,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     setIsEditDialogOpen(false);
   };
   
-  const handleDownloadPdf = async () => {
-    if (activities.length === 0) {
-      toast({
-        variant: "destructive",
-        title: "Tidak ada data",
-        description: "Tidak ada aktivitas untuk diunduh.",
-      });
-      return;
-    }
-    setIsDownloading(true);
-
-    try {
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const margin = 15;
-      const contentWidth = pageWidth - margin * 2;
-      let yPos = margin;
-
-      const addHeader = () => {
-        pdf.setFontSize(18);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text('Laporan Aktivitas Motivator Lingkungan', pageWidth / 2, yPos, { align: 'center' });
-        yPos += 10;
-        
-        pdf.setFontSize(10);
-        pdf.setFont('helvetica', 'normal');
-        pdf.text(`Tanggal Laporan: ${format(new Date(), 'd MMMM yyyy', { locale: id })}`, pageWidth / 2, yPos, { align: 'center' });
-        yPos += 10;
-        
-        pdf.setLineWidth(0.5);
-        pdf.line(margin, yPos, pageWidth - margin, yPos);
-        yPos += 10;
-      };
-
-      const checkAndAddPage = (requiredHeight: number) => {
-        if (yPos + requiredHeight > pageHeight - margin) {
-            pdf.addPage();
-            yPos = margin;
-        }
-      }
-
-      addHeader();
-
-      for (const activity of activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime())) {
-          checkAndAddPage(40); // Estimate minimum height for text
-
-          pdf.setFontSize(12);
-          pdf.setFont('helvetica', 'bold');
-          pdf.text(activity.title, margin, yPos, { maxWidth: contentWidth });
-          yPos += pdf.getTextDimensions(activity.title, { maxWidth: contentWidth }).h + 3;
-
-          pdf.setFontSize(10);
-          pdf.setFont('helvetica', 'normal');
-          
-          if(activity.description) {
-            const splitDescription = pdf.splitTextToSize(activity.description, contentWidth);
-            checkAndAddPage(splitDescription.length * 5);
-            pdf.text(splitDescription, margin, yPos);
-            yPos += splitDescription.length * 5 + 3;
-          }
-
-          const details = [
-              `Tanggal: ${format(activity.date, 'd MMM yyyy, HH:mm')}`,
-              `Motivator: ${activity.motivatorName}`,
-              `Lokasi: ${activity.location}`,
-              `Orang Terlibat: ${activity.peopleInvolved || '-'}`
-          ];
-
-          details.forEach(detail => {
-              checkAndAddPage(5);
-              pdf.text(detail, margin, yPos);
-              yPos += 5;
-          });
-          yPos += 5;
-
-          if (activity.photoUrls && activity.photoUrls.length > 0) {
-              const numCols = 2;
-              const colWidth = (contentWidth - (numCols - 1) * 5) / numCols;
-              let currentX = margin;
-              let maxHeightInRow = 0;
-
-              for (let i = 0; i < activity.photoUrls.length; i++) {
-                const photoUrl = activity.photoUrls[i];
-                try {
-                    const img = new window.Image();
-                    img.src = photoUrl;
-                    await new Promise(resolve => img.onload = resolve);
-                    
-                    const imgHeight = (img.height * colWidth) / img.width;
-                    
-                    if(i % numCols === 0) { // New row
-                       checkAndAddPage(imgHeight + 5); // Check for space for the new row
-                       currentX = margin;
-                       maxHeightInRow = 0;
-                    }
-
-                    pdf.addImage(img, 'JPEG', currentX, yPos, colWidth, imgHeight);
-                    currentX += colWidth + 5; // Move to next column position
-                    maxHeightInRow = Math.max(maxHeightInRow, imgHeight);
-                    
-                    if((i + 1) % numCols === 0 || i === activity.photoUrls.length -1) { // End of row or last image
-                        yPos += maxHeightInRow + 5;
-                    }
-
-                } catch (e) {
-                    console.error("Error loading image for PDF", e);
-                }
-              }
-          }
-          
-          yPos += 5;
-          checkAndAddPage(10);
-          pdf.setLineWidth(0.2);
-          pdf.line(margin, yPos, contentWidth + margin, yPos);
-          yPos += 10;
-      }
-
-
-      pdf.save(`laporan-aktivitas-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-    } catch (error) {
-      console.error("Failed to generate PDF", error);
-      toast({
-        variant: "destructive",
-        title: "Gagal Membuat PDF",
-        description: "Terjadi kesalahan saat membuat file PDF.",
-      });
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
-
   return (
     <div className="grid grid-cols-1 gap-6">
       <div>
@@ -412,7 +280,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 <CardTitle>Riwayat Aktivitas</CardTitle>
                 <CardDescription>Daftar semua kegiatan yang telah dicatat.</CardDescription>
             </div>
-             <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
+             <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
                 {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
                 Unduh PDF
             </Button>
@@ -434,7 +302,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 {activities.length > 0 ? (
                   activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()).map((activity) => (
                     <TableRow key={activity.id}>
-                      <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy, HH:mm')}</TableCell>
+                      <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy, HH:mm', {locale: id})}</TableCell>
                       <TableCell className="max-w-[200px]">
                         <p className="font-semibold truncate">{activity.title}</p>
                         <p className="text-xs text-muted-foreground truncate">{activity.description}</p>
@@ -584,5 +452,3 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
 };
 
 export default ActivityLogTab;
-
-    
