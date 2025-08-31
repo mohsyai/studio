@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import type { FC } from 'react';
 import type { Activity } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
@@ -8,6 +9,8 @@ import { z } from 'zod';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import Image from 'next/image';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,7 +18,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin, PlusCircle, Trash2, Users, Trees, User, Upload } from 'lucide-react';
+import { MapPin, PlusCircle, Trash2, Users, Trees, User, Upload, FileDown, Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
 
@@ -38,6 +41,7 @@ type ActivityFormData = z.infer<typeof activitySchema>;
 
 const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onDeleteActivity }) => {
   const { toast } = useToast();
+  const [isDownloading, setIsDownloading] = useState(false);
   const form = useForm<ActivityFormData>({
     resolver: zodResolver(activitySchema),
     defaultValues: {
@@ -77,6 +81,116 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       photo: undefined,
     });
   };
+  
+  const handleDownloadPdf = async () => {
+    if (activities.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Tidak ada data",
+        description: "Tidak ada aktivitas untuk diunduh.",
+      });
+      return;
+    }
+    setIsDownloading(true);
+
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const margin = 15;
+      let yPos = margin;
+
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Laporan Aktivitas Motivator Lingkungan', pageWidth / 2, yPos, { align: 'center' });
+      yPos += 10;
+      
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(`Tanggal Laporan: ${format(new Date(), 'd MMMM yyyy', { locale: id })}`, pageWidth / 2, yPos, { align: 'center' });
+      yPos += 15;
+      
+      pdf.setLineWidth(0.5);
+      pdf.line(margin, yPos-5, pageWidth - margin, yPos-5);
+
+
+      for (const activity of activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime())) {
+          const activityHeight = 70; // estimated height
+          if (yPos + activityHeight > pageHeight - margin) {
+              pdf.addPage();
+              yPos = margin;
+          }
+
+          pdf.setFontSize(12);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(activity.title, margin, yPos);
+          yPos += 7;
+
+          pdf.setFontSize(10);
+          pdf.setFont('helvetica', 'normal');
+          
+          const details = [
+              `Tanggal: ${format(activity.date, 'd MMM yyyy, HH:mm')}`,
+              `Motivator: ${activity.motivatorName}`,
+              `Lokasi: ${activity.location}`,
+              `Orang Terlibat: ${activity.peopleInvolved || '-'}`
+          ];
+
+          let textY = yPos;
+          const textX = activity.photoUrl ? margin + 60 : margin;
+          const textBlockWidth = activity.photoUrl ? pageWidth - margin * 2 - 60 : pageWidth - margin * 2;
+          
+          const splitDetails = details.map(d => pdf.splitTextToSize(d, textBlockWidth)).flat();
+          
+          splitDetails.forEach((line, index) => {
+            pdf.text(line, textX, textY);
+            textY += 5;
+          });
+
+          let blockHeight = (textY - yPos);
+
+          if (activity.photoUrl) {
+              try {
+                  const img = new window.Image();
+                  img.src = activity.photoUrl;
+                  await new Promise(resolve => img.onload = resolve);
+                  
+                  const imgWidth = 50;
+                  const imgHeight = (img.height * imgWidth) / img.width;
+                  
+                  if (yPos + Math.max(blockHeight, imgHeight) > pageHeight - margin) {
+                      pdf.addPage();
+                      yPos = margin;
+                  }
+
+                  pdf.addImage(img, 'JPEG', margin, yPos, imgWidth, imgHeight);
+                  blockHeight = Math.max(blockHeight, imgHeight);
+              } catch (e) {
+                  console.error("Error loading image for PDF", e);
+                  pdf.text("Gagal memuat gambar", margin, yPos, { textColor: 'red' });
+                  blockHeight = Math.max(blockHeight, 10);
+              }
+          }
+          
+          yPos += blockHeight + 10;
+          pdf.setLineWidth(0.2);
+          pdf.line(margin, yPos - 5, pageWidth - margin, yPos - 5);
+      }
+
+
+      pdf.save(`laporan-aktivitas-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate PDF", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Membuat PDF",
+        description: "Terjadi kesalahan saat membuat file PDF.",
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -189,9 +303,15 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       </div>
       <div className="md:col-span-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Riwayat Aktivitas</CardTitle>
-            <CardDescription>Daftar semua kegiatan yang telah dicatat.</CardDescription>
+          <CardHeader className="flex flex-row justify-between items-start">
+            <div>
+                <CardTitle>Riwayat Aktivitas</CardTitle>
+                <CardDescription>Daftar semua kegiatan yang telah dicatat.</CardDescription>
+            </div>
+             <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
+                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                Unduh PDF
+            </Button>
           </CardHeader>
           <CardContent>
             <div className="relative w-full overflow-auto border rounded-md">
