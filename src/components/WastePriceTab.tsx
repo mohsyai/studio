@@ -20,6 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PlusCircle, Trash2, Pencil, Tag, DollarSign, Barcode, FileDown, Loader2, Layers } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Badge } from './ui/badge';
 
 interface WastePriceTabProps {
   wastePrices: WastePrice[];
@@ -30,8 +31,8 @@ interface WastePriceTabProps {
 
 const wastePriceSchema = z.object({
   code: z.string().min(1, "Kode wajib diisi."),
-  name: z.string().min(3, "Nama sampah minimal 3 karakter."),
   category: z.string().min(3, "Kategori minimal 3 karakter."),
+  name: z.string().min(3, "Nama sampah minimal 3 karakter."),
   price: z.preprocess(
     (a) => parseFloat(z.string().parse(a)),
     z.number().positive("Harga harus angka positif.")
@@ -84,8 +85,8 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
     });
     form.reset({
         code: '',
-        name: '',
         category: '',
+        name: '',
         price: 0,
     });
   };
@@ -253,7 +254,10 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
         <Card>
           <CardHeader className="flex flex-row justify-between items-start">
             <div>
-              <CardTitle>Daftar Harga Sampah</CardTitle>
+              <div className="flex items-center gap-2">
+                <CardTitle>Daftar Harga Sampah</CardTitle>
+                <Badge variant="secondary">{wastePrices.length} Jenis</Badge>
+              </div>
               <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
             </div>
              <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
@@ -391,3 +395,5 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 };
 
 export default WastePriceTab;
+
+    
