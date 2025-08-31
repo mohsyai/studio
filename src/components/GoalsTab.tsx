@@ -29,7 +29,7 @@ interface GoalsTabProps {
 
 const goalSchema = z.object({
   title: z.string().min(5, "Judul minimal 5 karakter."),
-  metric: z.enum(['treesPlanted', 'peopleInvolved', 'eventsOrganized'], { required_error: "Metrik wajib dipilih." }),
+  metric: z.enum(['treesPlanted', 'peopleInvolved', 'eventsOrganized', 'wasteCollected'], { required_error: "Metrik wajib dipilih." }),
   target: z.coerce.number().min(1, "Target minimal 1."),
   deadline: z.date({ required_error: "Batas waktu wajib diisi." }),
 });
@@ -40,6 +40,7 @@ const metricLabels = {
   treesPlanted: 'Pohon Ditanam',
   peopleInvolved: 'Orang Terlibat',
   eventsOrganized: 'Acara Diselenggarakan',
+  wasteCollected: 'Sampah Terkumpul (kg)',
 };
 
 const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
@@ -104,6 +105,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
                             <SelectItem value="treesPlanted">Pohon Ditanam</SelectItem>
                             <SelectItem value="peopleInvolved">Orang Terlibat</SelectItem>
                             <SelectItem value="eventsOrganized">Acara</SelectItem>
+                            <SelectItem value="wasteCollected">Sampah (kg)</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />

@@ -17,6 +17,7 @@ const initialActivities: Activity[] = [
     location: 'Taman Kota',
     peopleInvolved: 50,
     treesPlanted: 100,
+    wasteCollected: 0,
   },
   {
     id: '2',
@@ -25,6 +26,7 @@ const initialActivities: Activity[] = [
     location: 'Balai Warga RW 05',
     peopleInvolved: 35,
     treesPlanted: 0,
+    wasteCollected: 50,
   },
 ];
 
@@ -72,6 +74,7 @@ export default function Home() {
       totalPeople: activities.reduce((sum, act) => sum + act.peopleInvolved, 0),
       totalActivities: activities.length,
       awarenessEvents: activities.filter(act => act.description.toLowerCase().includes('workshop') || act.description.toLowerCase().includes('sosialisasi')).length,
+      totalWaste: activities.reduce((sum, act) => sum + act.wasteCollected, 0),
     };
   }, [activities]);
 
@@ -80,6 +83,7 @@ export default function Home() {
       const current = activities.reduce((sum, act) => {
         if (goal.metric === 'treesPlanted') return sum + act.treesPlanted;
         if (goal.metric === 'peopleInvolved') return sum + act.peopleInvolved;
+        if (goal.metric === 'wasteCollected') return sum + act.wasteCollected;
         if (goal.metric === 'eventsOrganized') {
            if (act.description.toLowerCase().includes('workshop') || act.description.toLowerCase().includes('sosialisasi') || act.description.toLowerCase().includes('acara')) {
                return sum + 1;

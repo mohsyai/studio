@@ -5,7 +5,7 @@ import type { Kpi, GoalProgress, ChartData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon } from "lucide-react"
+import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, Trash } from "lucide-react"
 import { format } from "date-fns";
 import { id } from 'date-fns/locale';
 
@@ -34,8 +34,8 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goalProgress, chartData }) 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <KpiCard title="Pohon Ditanam" value={kpis.totalTrees} icon={<Trees className="h-4 w-4 text-muted-foreground" />} description="Total pohon yang telah ditanam" />
         <KpiCard title="Orang Terlibat" value={kpis.totalPeople} icon={<Users className="h-4 w-4 text-muted-foreground" />} description="Total partisipasi dalam kegiatan" />
+        <KpiCard title="Sampah Terkumpul" value={`${kpis.totalWaste} kg`} icon={<Trash className="h-4 w-4 text-muted-foreground" />} description="Total sampah yang berhasil dikelola" />
         <KpiCard title="Total Kegiatan" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang telah dilaksanakan" />
-        <KpiCard title="Acara Kesadaran" value={kpis.awarenessEvents} icon={<Trophy className="h-4 w-4 text-muted-foreground" />} description="Workshop, sosialisasi, dll." />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, MapPin, PlusCircle, Trash2, Users, Trees } from 'lucide-react';
+import { CalendarIcon, MapPin, PlusCircle, Trash2, Users, Trees, Trash } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 
@@ -33,6 +33,7 @@ const activitySchema = z.object({
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   peopleInvolved: z.coerce.number().min(0, "Jumlah orang tidak boleh negatif.").default(0),
   treesPlanted: z.coerce.number().min(0, "Jumlah pohon tidak boleh negatif.").default(0),
+  wasteCollected: z.coerce.number().min(0, "Jumlah sampah tidak boleh negatif.").default(0),
 });
 
 type ActivityFormData = z.infer<typeof activitySchema>;
@@ -47,6 +48,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       location: '',
       peopleInvolved: 0,
       treesPlanted: 0,
+      wasteCollected: 0,
     }
   });
 
@@ -172,6 +174,23 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                     )}
                   />
                 </div>
+                
+                <FormField
+                    control={form.control}
+                    name="wasteCollected"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Sampah Terkumpul (kg)</FormLabel>
+                        <FormControl>
+                         <div className="relative">
+                            <Trash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input type="number" placeholder="Dalam kg" className="pl-9" {...field} />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                 <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
                   <PlusCircle className="mr-2 h-4 w-4" /> Tambah Aktivitas
@@ -197,6 +216,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   <TableHead>Lokasi</TableHead>
                   <TableHead className="text-center">Orang</TableHead>
                   <TableHead className="text-center">Pohon</TableHead>
+                  <TableHead className="text-center">Sampah (kg)</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -209,6 +229,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                       <TableCell>{activity.location}</TableCell>
                       <TableCell className="text-center">{activity.peopleInvolved}</TableCell>
                       <TableCell className="text-center">{activity.treesPlanted}</TableCell>
+                      <TableCell className="text-center">{activity.wasteCollected}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => onDeleteActivity(activity.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
@@ -218,7 +239,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>

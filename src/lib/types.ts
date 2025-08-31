@@ -5,12 +5,13 @@ export type Activity = {
   location: string;
   peopleInvolved: number;
   treesPlanted: number;
+  wasteCollected: number;
 };
 
 export type Goal = {
   id: string;
   title: string;
-  metric: 'treesPlanted' | 'peopleInvolved' | 'eventsOrganized';
+  metric: 'treesPlanted' | 'peopleInvolved' | 'eventsOrganized' | 'wasteCollected';
   target: number;
   deadline: Date;
 };
@@ -20,6 +21,7 @@ export type Kpi = {
   totalPeople: number;
   totalActivities: number;
   awarenessEvents: number;
+  totalWaste: number;
 };
 
 export type GoalProgress = Goal & {
