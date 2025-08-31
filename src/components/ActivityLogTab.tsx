@@ -11,7 +11,6 @@ import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import Image from 'next/image';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -28,6 +27,7 @@ interface ActivityLogTabProps {
   onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrls'> & { photoUrls?: string[] }) => void;
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
+  currentUser: any;
 }
 
 const activitySchema = z.object({
@@ -35,7 +35,6 @@ const activitySchema = z.object({
   title: z.string().min(10, "Judul minimal 10 karakter."),
   description: z.string().optional(),
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
-  motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
   photos: z.custom<FileList>().refine(files => files && files.length >= 2, "Minimal 2 foto wajib diunggah."),
 });
@@ -47,7 +46,7 @@ const editActivitySchema = activitySchema.extend({
 
 type ActivityFormData = z.infer<typeof activitySchema>;
 
-const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity }) => {
+const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity, currentUser }) => {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
@@ -60,7 +59,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       title: '',
       description: '',
       location: '',
-      motivatorName: '',
       peopleInvolved: '',
     }
   });
@@ -76,15 +74,29 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
         title: editingActivity.title,
         description: editingActivity.description || '',
         location: editingActivity.location,
-        motivatorName: editingActivity.motivatorName,
-        peopleInvolved: editingActivity.peopleInvolved,
+        peopleInvolved: editingActivity.peopleInvolved || '',
         photos: undefined, // Don't pre-fill file input
       });
     }
   }, [editingActivity, editForm]);
+  
+  useEffect(() => {
+        if(currentUser?.username){
+            form.setValue('motivatorName', currentUser.username);
+        }
+  }, [currentUser, form])
 
   const handleOpenEditDialog = (activity: Activity) => {
     setEditingActivity(activity);
+    editForm.reset({
+        date: activity.date,
+        title: activity.title,
+        description: activity.description || '',
+        location: activity.location,
+        motivatorName: activity.motivatorName,
+        peopleInvolved: activity.peopleInvolved,
+        photos: undefined,
+      });
     setIsEditDialogOpen(true);
   };
 
@@ -113,7 +125,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || ''};
 
     handleFilesToDataUrls(photos, (photoUrls) => {
-        onAddActivity({ ...finalData, photoUrls });
+        onAddActivity({ ...finalData, photoUrls, motivatorName: currentUser?.username || 'Unknown' });
         toast({
             title: "Sukses!",
             description: "Aktivitas baru berhasil ditambahkan.",
@@ -123,7 +135,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
             title: '',
             description: '',
             location: '',
-            motivatorName: '',
             peopleInvolved: '',
             photos: undefined,
         });
@@ -171,44 +182,50 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       const pageHeight = pdf.internal.pageSize.getHeight();
       const pageWidth = pdf.internal.pageSize.getWidth();
       const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
       let yPos = margin;
 
-      pdf.setFontSize(18);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('Laporan Aktivitas Motivator Lingkungan', pageWidth / 2, yPos, { align: 'center' });
-      yPos += 10;
-      
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      pdf.text(`Tanggal Laporan: ${format(new Date(), 'd MMMM yyyy', { locale: id })}`, pageWidth / 2, yPos, { align: 'center' });
-      yPos += 15;
-      
-      pdf.setLineWidth(0.5);
-      pdf.line(margin, yPos-5, pageWidth - margin, yPos-5);
+      const addHeader = () => {
+        pdf.setFontSize(18);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Laporan Aktivitas Motivator Lingkungan', pageWidth / 2, yPos, { align: 'center' });
+        yPos += 10;
+        
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(`Tanggal Laporan: ${format(new Date(), 'd MMMM yyyy', { locale: id })}`, pageWidth / 2, yPos, { align: 'center' });
+        yPos += 10;
+        
+        pdf.setLineWidth(0.5);
+        pdf.line(margin, yPos, pageWidth - margin, yPos);
+        yPos += 10;
+      };
 
+      const checkAndAddPage = (requiredHeight: number) => {
+        if (yPos + requiredHeight > pageHeight - margin) {
+            pdf.addPage();
+            yPos = margin;
+        }
+      }
+
+      addHeader();
 
       for (const activity of activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime())) {
-          const activityHeight = 70; // estimated height
-          if (yPos + activityHeight > pageHeight - margin) {
-              pdf.addPage();
-              yPos = margin;
-          }
+          checkAndAddPage(40); // Estimate minimum height for text
 
           pdf.setFontSize(12);
           pdf.setFont('helvetica', 'bold');
-          pdf.text(activity.title, margin, yPos);
-          yPos += 7;
+          pdf.text(activity.title, margin, yPos, { maxWidth: contentWidth });
+          yPos += pdf.getTextDimensions(activity.title, { maxWidth: contentWidth }).h + 3;
 
           pdf.setFontSize(10);
           pdf.setFont('helvetica', 'normal');
           
           if(activity.description) {
-            const splitDescription = pdf.splitTextToSize(activity.description, pageWidth - margin * 2);
-            splitDescription.forEach((line: string) => {
-              pdf.text(line, margin, yPos);
-              yPos += 5;
-            });
-            yPos += 3;
+            const splitDescription = pdf.splitTextToSize(activity.description, contentWidth);
+            checkAndAddPage(splitDescription.length * 5);
+            pdf.text(splitDescription, margin, yPos);
+            yPos += splitDescription.length * 5 + 3;
           }
 
           const details = [
@@ -218,50 +235,53 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
               `Orang Terlibat: ${activity.peopleInvolved || '-'}`
           ];
 
-          let textY = yPos;
-          const photoBlockWidth = 60;
-          const textX = activity.photoUrls && activity.photoUrls.length > 0 ? margin + photoBlockWidth : margin;
-          const textBlockWidth = activity.photoUrls && activity.photoUrls.length > 0 ? pageWidth - margin * 2 - photoBlockWidth : pageWidth - margin * 2;
-          
-          const splitDetails = details.map(d => pdf.splitTextToSize(d, textBlockWidth)).flat();
-          
-          splitDetails.forEach((line, index) => {
-            pdf.text(line, textX, textY);
-            textY += 5;
+          details.forEach(detail => {
+              checkAndAddPage(5);
+              pdf.text(detail, margin, yPos);
+              yPos += 5;
           });
-          let blockHeight = textY - yPos;
+          yPos += 5;
 
           if (activity.photoUrls && activity.photoUrls.length > 0) {
-              let photoY = yPos;
-              const imgWidth = 50;
-              let totalImageHeight = 0;
+              const numCols = 2;
+              const colWidth = (contentWidth - (numCols - 1) * 5) / numCols;
+              let currentX = margin;
+              let maxHeightInRow = 0;
 
-              for (const photoUrl of activity.photoUrls) {
-                  try {
-                      const img = new window.Image();
-                      img.src = photoUrl;
-                      await new Promise(resolve => img.onload = resolve);
-                      
-                      const imgHeight = (img.height * imgWidth) / img.width;
+              for (let i = 0; i < activity.photoUrls.length; i++) {
+                const photoUrl = activity.photoUrls[i];
+                try {
+                    const img = new window.Image();
+                    img.src = photoUrl;
+                    await new Promise(resolve => img.onload = resolve);
+                    
+                    const imgHeight = (img.height * colWidth) / img.width;
+                    
+                    if(i % numCols === 0) { // New row
+                       checkAndAddPage(imgHeight + 5); // Check for space for the new row
+                       currentX = margin;
+                       maxHeightInRow = 0;
+                    }
 
-                      if (photoY + imgHeight > pageHeight - margin) {
-                          pdf.addPage();
-                          photoY = margin;
-                      }
+                    pdf.addImage(img, 'JPEG', currentX, yPos, colWidth, imgHeight);
+                    currentX += colWidth + 5; // Move to next column position
+                    maxHeightInRow = Math.max(maxHeightInRow, imgHeight);
+                    
+                    if((i + 1) % numCols === 0 || i === activity.photoUrls.length -1) { // End of row or last image
+                        yPos += maxHeightInRow + 5;
+                    }
 
-                      pdf.addImage(img, 'JPEG', margin, photoY, imgWidth, imgHeight);
-                      photoY += imgHeight + 5; // Add some space between images
-                      totalImageHeight = photoY - yPos;
-                  } catch (e) {
-                      console.error("Error loading image for PDF", e);
-                  }
+                } catch (e) {
+                    console.error("Error loading image for PDF", e);
+                }
               }
-              blockHeight = Math.max(blockHeight, totalImageHeight);
           }
           
-          yPos += blockHeight + 10;
+          yPos += 5;
+          checkAndAddPage(10);
           pdf.setLineWidth(0.2);
-          pdf.line(margin, yPos - 5, pageWidth - margin, yPos - 5);
+          pdf.line(margin, yPos, contentWidth + margin, yPos);
+          yPos += 10;
       }
 
 
@@ -318,23 +338,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="motivatorName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nama Motivator</FormLabel>
-                       <FormControl>
-                        <div className="relative">
-                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Budi Santoso" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
                 <FormField
                   control={form.control}
                   name="photos"
@@ -459,10 +462,10 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(activity)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(activity)} disabled={currentUser?.username !== activity.motivatorName && currentUser?.role !== 'admin'}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => onDeleteActivity(activity.id)}>
+                        <Button variant="ghost" size="icon" onClick={() => onDeleteActivity(activity.id)} disabled={currentUser?.username !== activity.motivatorName && currentUser?.role !== 'admin'}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </TableCell>
@@ -517,26 +520,10 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
               />
               <FormField
                 control={editForm.control}
-                name="motivatorName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nama Motivator</FormLabel>
-                    <FormControl>
-                       <div className="relative">
-                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input className="pl-9" {...field} />
-                        </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editForm.control}
                 name="photos"
                 render={({ field: { onChange, ...rest } }) => (
                   <FormItem>
-                    <FormLabel>Ubah Foto (Opsional)</FormLabel>
+                    <FormLabel>Ubah Foto (Minimal 2)</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -597,3 +584,5 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
 };
 
 export default ActivityLogTab;
+
+    
