@@ -75,7 +75,7 @@ const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighi
     return wastePrices.find(wp => wp.id === id)?.name || 'Tidak diketahui';
   }
   
-  const totalWeight = (items: any[]) => items.reduce((sum, item) => sum + item.weight, 0);
+  const totalWeight = (items: any[]) => items.reduce((sum, item) => sum + (item.weight || 0), 0);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -215,7 +215,7 @@ const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighi
                       <TableCell className="font-medium whitespace-nowrap">{format(weighing.date, 'd MMM yyyy, HH:mm', {locale: id})}</TableCell>
                       <TableCell>{weighing.bsuName}</TableCell>
                       <TableCell className="max-w-[250px]">
-                        <ul className="list-disc list-inside">
+                        <ul className="list-disc list-inside text-sm">
                           {weighing.items.map((item, index) => (
                             <li key={index}>
                               {getWasteNameById(item.wasteId)}: {item.weight} kg
