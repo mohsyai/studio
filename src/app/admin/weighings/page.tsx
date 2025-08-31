@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -191,6 +192,7 @@ export default function WeighingHistoryPage() {
                                     <TableHead>Detail Sampah</TableHead>
                                     <TableHead>Total Berat</TableHead>
                                     <TableHead>Jml Nasabah</TableHead>
+                                    <TableHead>Foto</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -213,11 +215,29 @@ export default function WeighingHistoryPage() {
                                             </TableCell>
                                             <TableCell>{weighing.items.reduce((sum, item) => sum + item.weight, 0)} kg</TableCell>
                                             <TableCell>{weighing.customerCount}</TableCell>
+                                            <TableCell>
+                                                <div className="flex gap-2">
+                                                    {weighing.photoUrls && weighing.photoUrls.length > 0 ? (
+                                                    weighing.photoUrls.slice(0, 3).map((url, index) => (
+                                                        <Image
+                                                        key={index}
+                                                        src={url}
+                                                        alt={`Weighing ${weighing.id} photo ${index + 1}`}
+                                                        width={48}
+                                                        height={48}
+                                                        className="rounded-md object-cover h-12 w-12"
+                                                        />
+                                                    ))
+                                                    ) : (
+                                                    <span className="text-xs text-muted-foreground">No Photo</span>
+                                                    )}
+                                                </div>
+                                            </TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="h-24 text-center">
+                                        <TableCell colSpan={7} className="h-24 text-center">
                                             Tidak ada data penimbangan pada rentang tanggal ini.
                                         </TableCell>
                                     </TableRow>

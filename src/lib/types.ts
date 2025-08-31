@@ -50,6 +50,7 @@ export type Weighing = {
   items: WeighingItem[];
   customerCount: number;
   motivatorName: string;
+  photoUrls?: string[];
 }
 
 export type GoalProgress = Goal & {

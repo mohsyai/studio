@@ -15,7 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Building, PlusCircle, Users, Weight, Trash2 } from 'lucide-react';
+import { Building, PlusCircle, Users, Weight, Trash2, Upload } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
 interface WeighingTabProps {
@@ -37,6 +37,9 @@ const weighingSchema = z.object({
     (a) => parseInt(z.string().parse(a), 10),
     z.number().int().positive("Jumlah nasabah harus angka positif.")
   ),
+  photos: z.custom<FileList>()
+    .refine(files => files && files.length >= 2, "Minimal 2 foto wajib diunggah.")
+    .refine(files => files && files.length <= 5, "Maksimal 5 foto yang bisa diunggah."),
 });
 
 type WeighingFormData = z.infer<typeof weighingSchema>;
@@ -58,16 +61,43 @@ const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighi
     name: "items"
   });
 
-  const onSubmit: SubmitHandler<WeighingFormData> = (data) => {
-    onAddWeighing(data);
-    toast({
-      title: "Sukses!",
-      description: "Data penimbangan berhasil dicatat.",
+  const handleFilesToDataUrls = (files: FileList, callback: (urls: string[]) => void) => {
+    const urls: string[] = [];
+    let filesProcessed = 0;
+    if (files.length === 0) {
+      callback([]);
+      return;
+    }
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        urls.push(reader.result as string);
+        filesProcessed++;
+        if (filesProcessed === files.length) {
+          callback(urls);
+        }
+      };
+      reader.readAsDataURL(file);
     });
-    form.reset({
-        bsuName: '',
-        items: [{ wasteId: '', weight: 0 }],
-        customerCount: 1
+  };
+
+  const onSubmit: SubmitHandler<WeighingFormData> = (data) => {
+    const { photos, ...weighingData } = data;
+
+    handleFilesToDataUrls(photos, (photoUrls) => {
+      onAddWeighing({ ...weighingData, photoUrls });
+      toast({
+        title: "Sukses!",
+        description: "Data penimbangan berhasil dicatat.",
+      });
+      form.reset({
+          bsuName: '',
+          items: [{ wasteId: '', weight: 0 }],
+          customerCount: 1,
+          photos: undefined,
+      });
+      const fileInput = document.getElementById('weighing-photos-input') as HTMLInputElement;
+      if(fileInput) fileInput.value = '';
     });
   };
 
@@ -174,6 +204,34 @@ const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighi
                          <div className="relative">
                             <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input type="number" placeholder="Contoh: 3" {...field} className="pl-9" />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="photos"
+                  render={({ field: { onChange, ...rest } }) => (
+                    <FormItem>
+                      <FormLabel>Upload Foto (Min 2, Max 5)</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            id="weighing-photos-input"
+                            type="file"
+                            className="pl-9"
+                            accept="image/*"
+                            multiple
+                            onChange={(e) => {
+                              if (e.target.files) {
+                                onChange(e.target.files);
+                              }
+                            }}
+                          />
                         </div>
                       </FormControl>
                       <FormMessage />

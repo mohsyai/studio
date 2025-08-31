@@ -203,7 +203,7 @@ export default function Home() {
   };
 
   const handleAddGoal = (goal) => {
-    setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID(), isRead: false }]);
+    setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID(), isRead: false, kordinator: currentUser.username }]);
   };
   
   const handleUpdateGoal = (updatedGoal) => {
@@ -474,13 +474,13 @@ export default function Home() {
             {(isMotivator || isAdmin) && (
               <TabsTrigger value="log"><ClipboardList className="mr-2 h-4 w-4" />Aktivitas</TabsTrigger>
             )}
-
-            {isMotivator && (
-               <TabsTrigger value="weighing"><Scale className="mr-2 h-4 w-4" />Penimbangan</TabsTrigger>
-            )}
             
             {(isManager || isAdmin) && (
                 <TabsTrigger value="goals"><Target className="mr-2 h-4 w-4" />Tugas</TabsTrigger>
+            )}
+
+            {isMotivator && (
+               <TabsTrigger value="weighing"><Scale className="mr-2 h-4 w-4" />Penimbangan</TabsTrigger>
             )}
             
             <TabsTrigger value="waste-price"><WasteIcon className="mr-2 h-4 w-4" />Harga Sampah</TabsTrigger>
