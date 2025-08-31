@@ -60,9 +60,23 @@ const initialGoals = [
 ];
 
 const initialWastePrices = [
-    { id: '1', code: 'BOT-PLA', name: 'Botol Plastik', category: 'Plastik', price: 2500 },
-    { id: '2', code: 'KRD', name: 'Kardus', category: 'Kertas', price: 1500 },
-    { id: '3', code: 'KOR', name: 'Koran Bekas', category: 'Kertas', price: 1200 },
+    { id: '1', code: '10-1', name: 'Gelas Bening Bersih (potong leher)', category: 'Plastik', price: 2200 },
+    { id: '2', code: '10-2', name: 'Gelas Warna / Bening Sablon', category: 'Plastik', price: 800 },
+    { id: '3', code: '10-3', name: 'Bibir Potongan Gelas', category: 'Plastik', price: 200 },
+    { id: '4', code: '20-1', name: 'Botol Bening Bersih', category: 'Plastik', price: 3500 },
+    { id: '5', code: '20-2', name: 'Botol Bening Biru Bersih', category: 'Plastik', price: 3000 },
+    { id: '6', code: '20-3', name: 'Botol Warna', category: 'Plastik', price: 1200 },
+    { id: '7', code: '20-4', name: 'Botol Putih Tembok (Lepas Label)', category: 'Plastik', price: 300 },
+    { id: '8', code: '20-5', name: 'Botol Kotor (Masih ada Label dan Tutup Botol)', category: 'Plastik', price: 1000 },
+    { id: '9', code: '30-1', name: 'Tutup Botol Campur', category: 'Plastik', price: 1300 },
+    { id: '10', code: '30-2', name: 'Tutup Galon Warna Campur', category: 'Plastik', price: 1500 },
+    { id: '11', code: '30-3', name: 'Botol Kecap', category: 'Plastik', price: 500 },
+    { id: '12', code: '30-4', name: 'KW2 Toples', category: 'Plastik', price: 700 },
+    { id: '13', code: '30-5', name: 'Plastik Daun Campur Kantongan Kresek', category: 'Plastik', price: 300 },
+    { id: '14', code: '50-01', name: 'Ember Cat', category: 'Plastik', price: 1000 },
+    { id: '15', code: '50-02', name: 'Jerigen/Botol Shampo/Sabun/dll', category: 'Plastik', price: 1300 },
+    { id: '16', code: '50-03', name: 'Blow Oli Putih Tembok (Lepas Cincin)', category: 'Plastik', price: 2000 },
+    { id: '17', code: '50-04', name: 'Blow Oli Mesran (Pisah Warna)', category: 'Plastik', price: 1700 },
 ];
 
 
@@ -401,13 +415,13 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
+             <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
             {isAdmin && (
               <>
                 <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
-                <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
               </>
             )}
           </TabsList>
@@ -430,10 +444,16 @@ export default function Home() {
               onUpdateActivity={handleUpdateActivity}
               onDeleteActivity={handleDeleteActivity}
               currentUser={currentUser}
-              onDownloadPdf={handleDownloadPdf}
-              isDownloading={isDownloading}
             />
           </TabsContent>
+          <TabsContent value="waste-price">
+                <WastePriceTab 
+                  wastePrices={wastePrices}
+                  onAddWastePrice={handleAddWastePrice}
+                  onUpdateWastePrice={handleUpdateWastePrice}
+                  onDeleteWastePrice={handleDeleteWastePrice}
+                />
+              </TabsContent>
           {isAdmin && (
             <>
               <TabsContent value="goals">
@@ -444,14 +464,6 @@ export default function Home() {
                   onDeleteGoal={handleDeleteGoal}
                 />
               </TabsContent>
-              <TabsContent value="waste-price">
-                <WastePriceTab 
-                  wastePrices={wastePrices}
-                  onAddWastePrice={handleAddWastePrice}
-                  onUpdateWastePrice={handleUpdateWastePrice}
-                  onDeleteWastePrice={handleDeleteWastePrice}
-                />
-              </TabsContent>
             </>
           )}
 
@@ -460,4 +472,3 @@ export default function Home() {
     </div>
   );
 }
-

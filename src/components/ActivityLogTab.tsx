@@ -27,8 +27,6 @@ interface ActivityLogTabProps {
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
   currentUser: any;
-  onDownloadPdf: () => void;
-  isDownloading: boolean;
 }
 
 const activitySchema = z.object({
@@ -48,7 +46,7 @@ const editActivitySchema = activitySchema.extend({
 
 type ActivityFormData = z.infer<typeof activitySchema>;
 
-const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity, currentUser, onDownloadPdf, isDownloading }) => {
+const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity, currentUser }) => {
   const { toast } = useToast();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -171,123 +169,119 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Catat Aktivitas Baru</CardTitle>
-            <CardDescription>Isi detail kegiatan yang telah dilakukan.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Judul Kegiatan</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Contoh: Penanaman 100 pohon" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+      {!isAdmin && (
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Catat Aktivitas Baru</CardTitle>
+              <CardDescription>Isi detail kegiatan yang telah dilakukan.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Judul Kegiatan</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Contoh: Penanaman 100 pohon" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Keterangan Kegiatan</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="Contoh: Kegiatan ini bertujuan untuk..." {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Keterangan Kegiatan</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Contoh: Kegiatan ini bertujuan untuk..." {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="photos"
-                  render={({ field: { onChange, ...rest } }) => (
-                    <FormItem>
-                      <FormLabel>Upload Foto (Minimal 2)</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            id="photos-input"
-                            type="file"
-                            className="pl-9"
-                            accept="image/*"
-                            multiple
-                            onChange={(e) => {
-                              if (e.target.files) {
-                                onChange(e.target.files);
-                              }
-                            }}
-                          />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    control={form.control}
+                    name="photos"
+                    render={({ field: { onChange, ...rest } }) => (
+                      <FormItem>
+                        <FormLabel>Upload Foto (Minimal 2)</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="photos-input"
+                              type="file"
+                              className="pl-9"
+                              accept="image/*"
+                              multiple
+                              onChange={(e) => {
+                                if (e.target.files) {
+                                  onChange(e.target.files);
+                                }
+                              }}
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Lokasi</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Taman Kota" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Lokasi</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input placeholder="Contoh: Taman Kota" className="pl-9" {...field} />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                 <FormField
-                  control={form.control}
-                  name="peopleInvolved"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nama Orang Terlibat</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="Contoh: Budi, Siti, Agus (pisahkan dengan koma)" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                   <FormField
+                    control={form.control}
+                    name="peopleInvolved"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nama Orang Terlibat</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Contoh: Budi, Siti, Agus (pisahkan dengan koma)" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Tambah Aktivitas
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
-      </div>
-      <div>
+                  <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Tambah Aktivitas
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+      <div className={`${!isAdmin && 'col-span-full'}`}>
         <Card>
           <CardHeader className="flex flex-row justify-between items-start">
             <div>
                 <CardTitle>Riwayat Aktivitas</CardTitle>
                 <CardDescription>Daftar semua kegiatan yang telah dicatat.</CardDescription>
             </div>
-             {isAdmin && (
-                <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
-                    {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-                    Unduh PDF
-                </Button>
-             )}
           </CardHeader>
           <CardContent>
             <div className="relative w-full overflow-auto border rounded-md">
@@ -296,7 +290,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Judul</TableHead>
-                  <TableHead>Motivator</TableHead>
+                  {isAdmin && <TableHead>Motivator</TableHead>}
                   <TableHead>Orang Terlibat</TableHead>
                   <TableHead>Foto</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
@@ -311,7 +305,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                         <p className="font-semibold truncate">{activity.title}</p>
                         <p className="text-xs text-muted-foreground truncate">{activity.description}</p>
                       </TableCell>
-                      <TableCell>{activity.motivatorName}</TableCell>
+                      {isAdmin && <TableCell>{activity.motivatorName}</TableCell>}
                       <TableCell className="max-w-[150px] truncate">{activity.peopleInvolved || '-'}</TableCell>
                       <TableCell>
                         <div className="flex gap-2">
@@ -345,7 +339,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={isAdmin ? 6: 5} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>
