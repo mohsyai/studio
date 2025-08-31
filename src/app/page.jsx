@@ -438,7 +438,7 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 w-full border-b bg-card">
         <div className="container flex items-center justify-between h-16 max-w-7xl">
-          <h1 className="text-2xl font-bold text-primary font-headline tracking-tight">Laporan Motivator</h1>
+          <h1 className="text-2xl font-bold text-primary font-headline tracking-tight">PROGRAM MALEO</h1>
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Halo, {currentUser.username}</span>
             <Button variant="outline" size="sm" onClick={() => router.push('/profile')}>
