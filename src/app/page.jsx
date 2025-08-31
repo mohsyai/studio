@@ -460,7 +460,7 @@ export default function Home() {
            <TabsList className={getTabListClassName()}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             
-            {(isMotivator || isAdmin) && (
+            {(isMotivator || isAdmin || isManager) && (
               <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
             )}
 
@@ -487,7 +487,7 @@ export default function Home() {
                 isDownloading={isDownloading}
             />
           </TabsContent>
-          {(isMotivator || isAdmin) && (
+          {(isMotivator || isAdmin || isManager) && (
             <TabsContent value="log">
               <ActivityLogTab 
                 activities={filteredActivities}
@@ -514,6 +514,7 @@ export default function Home() {
                   onAddGoal={handleAddGoal}
                   onUpdateGoal={handleUpdateGoal}
                   onDeleteGoal={handleDeleteGoal}
+                  currentUser={currentUser}
                 />
             </TabsContent>
           )}

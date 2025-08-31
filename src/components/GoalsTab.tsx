@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, type FC } from 'react';
-import type { Goal } from '@/lib/types';
+import type { Goal, User as CurrentUserType } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -27,10 +27,11 @@ interface GoalsTabProps {
   onAddGoal: (goal: Omit<Goal, 'id'>) => void;
   onUpdateGoal: (goal: Goal) => void;
   onDeleteGoal: (id: string) => void;
+  currentUser: CurrentUserType;
 }
 
 const goalSchema = z.object({
-  kordinator: z.string().min(3, "Nama kordinator minimal 3 karakter."),
+  kordinator: z.string(),
   tugas: z.string().min(5, "Tugas minimal 5 karakter."),
   namaKegiatan: z.string().min(5, "Nama kegiatan minimal 5 karakter."),
   deadline: z.date({ required_error: "Batas waktu wajib diisi." }),
@@ -38,7 +39,7 @@ const goalSchema = z.object({
 
 type GoalFormData = z.infer<typeof goalSchema>;
 
-const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteGoal }) => {
+const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteGoal, currentUser }) => {
   const { toast } = useToast();
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -46,7 +47,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
   const form = useForm<GoalFormData>({
     resolver: zodResolver(goalSchema),
     defaultValues: {
-      kordinator: '',
+      kordinator: currentUser?.username || '',
       tugas: '',
       namaKegiatan: '',
       deadline: new Date(),
@@ -56,6 +57,13 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
   const editForm = useForm<GoalFormData>({
     resolver: zodResolver(goalSchema),
   });
+
+  useEffect(() => {
+    // Set kordinator from currentUser when component mounts or currentUser changes
+    if (currentUser?.username) {
+        form.setValue('kordinator', currentUser.username);
+    }
+  }, [currentUser, form]);
 
   useEffect(() => {
     if (editingGoal) {
@@ -80,7 +88,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
       description: "Tugas baru berhasil ditambahkan.",
     });
     form.reset({
-        kordinator: '',
+        kordinator: currentUser?.username || '',
         tugas: '',
         namaKegiatan: '',
         deadline: new Date(),
@@ -90,7 +98,10 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
   const onEditSubmit: SubmitHandler<GoalFormData> = (data) => {
     if (!editingGoal) return;
     
-    onUpdateGoal({ ...editingGoal, ...data });
+    // Ensure kordinator isn't accidentally changed during edit
+    const updatedData = { ...editingGoal, ...data, kordinator: editingGoal.kordinator };
+
+    onUpdateGoal(updatedData);
     toast({
       title: "Sukses!",
       description: "Tugas berhasil diperbarui.",
@@ -111,23 +122,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                 <FormField
-                  control={form.control}
-                  name="kordinator"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kordinator</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Nama Kordinator" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
+                
                 <FormField
                   control={form.control}
                   name="namaKegiatan"
@@ -258,23 +253,6 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
           </DialogHeader>
           <Form {...editForm}>
             <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
-                <FormField
-                  control={editForm.control}
-                  name="kordinator"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kordinator</FormLabel>
-                       <FormControl>
-                        <div className="relative">
-                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
                <FormField
                   control={editForm.control}
                   name="namaKegiatan"
