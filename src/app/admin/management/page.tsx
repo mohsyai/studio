@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import type { ManagementUser } from '@/lib/types';
+import type { ManagementUser, User as CurrentUser } from '@/lib/types';
 import { ArrowLeft, Building, Home, Pencil, Phone, PlusCircle, Trash2, User as UserIcon } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -41,6 +41,7 @@ export default function ManagementPage() {
     const [isMounted, setIsMounted] = useState(false);
     const [editingUser, setEditingUser] = useState<ManagementUser | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
 
     const form = useForm<ManagementUserFormData>({
         resolver: zodResolver(managementUserSchema),
@@ -60,12 +61,14 @@ export default function ManagementPage() {
     
     useEffect(() => {
         setIsMounted(true);
-        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
-        if (!currentUser || currentUser.role !== 'admin') {
-            toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya admin yang dapat mengakses halaman ini.' });
-            router.push('/');
+        const userStr = localStorage.getItem('currentUser') || 'null';
+        const user = JSON.parse(userStr) as CurrentUser;
+        if (!user) {
+            toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Anda harus login untuk mengakses halaman ini.' });
+            router.push('/login');
             return;
         }
+        setCurrentUser(user);
 
         const storedUsers = JSON.parse(localStorage.getItem('motivator-management-users') || '[]');
         setManagementUsers(storedUsers);
@@ -76,6 +79,23 @@ export default function ManagementPage() {
             localStorage.setItem('motivator-management-users', JSON.stringify(managementUsers));
         }
     }, [managementUsers, isMounted]);
+    
+    // Set default position based on user role when dialog opens for a new user
+    useEffect(() => {
+        if (!editingUser && currentUser) {
+            let defaultPosition: 'bsi' | 'bsu' | 'nasabah' | undefined = undefined;
+            if (currentUser.role === 'admin') defaultPosition = 'bsi';
+            if (currentUser.role === 'motivator') defaultPosition = 'bsu';
+            if (currentUser.role === 'manager') defaultPosition = 'nasabah';
+            form.reset({
+                name: '',
+                position: defaultPosition,
+                bsuName: '',
+                phone: '',
+                address: '',
+            });
+        }
+    }, [isDialogOpen, editingUser, currentUser, form]);
 
     useEffect(() => {
         if (editingUser) {
@@ -86,14 +106,6 @@ export default function ManagementPage() {
             phone: editingUser.phone,
             address: editingUser.address,
           });
-        } else {
-            form.reset({
-                name: '',
-                position: undefined,
-                bsuName: '',
-                phone: '',
-                address: '',
-            });
         }
       }, [editingUser, form]);
 
@@ -104,32 +116,73 @@ export default function ManagementPage() {
 
     const handleDelete = (userId: string) => {
         setManagementUsers(prev => prev.filter(u => u.id !== userId));
-        toast({ title: 'Sukses', description: 'Data pengurus berhasil dihapus.' });
+        toast({ title: 'Sukses', description: 'Data berhasil dihapus.' });
     };
 
     const onSubmit: SubmitHandler<ManagementUserFormData> = (data) => {
         if (editingUser) {
-            // Update
             setManagementUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, ...data } : u));
-            toast({ title: 'Sukses', description: 'Data pengurus berhasil diperbarui.' });
+            toast({ title: 'Sukses', description: 'Data berhasil diperbarui.' });
         } else {
-            // Create
             const newUser: ManagementUser = { ...data, id: crypto.randomUUID() };
             setManagementUsers(prev => [...prev, newUser]);
-            toast({ title: 'Sukses', description: 'Data pengurus baru berhasil ditambahkan.' });
+            toast({ title: 'Sukses', description: 'Data baru berhasil ditambahkan.' });
         }
         setIsDialogOpen(false);
     };
     
-    if (!isMounted) {
-        return null;
-    }
-
     const positionLabels = {
         bsi: "Pengurus BSI",
         bsu: "Pengurus BSU",
         nasabah: "Nasabah",
     };
+
+    const allowedPositions = useMemo(() => {
+        if (!currentUser) return [];
+        switch(currentUser.role) {
+            case 'admin': return ['bsi'];
+            case 'motivator': return ['bsu'];
+            case 'manager': return ['nasabah'];
+            default: return [];
+        }
+    }, [currentUser]);
+
+    const filteredUsers = useMemo(() => {
+        return managementUsers.filter(user => allowedPositions.includes(user.position));
+    }, [managementUsers, allowedPositions]);
+    
+    if (!isMounted || !currentUser) {
+        return null;
+    }
+
+    const getCardTitle = () => {
+        if(!currentUser) return "Manajemen Data";
+        switch(currentUser.role) {
+            case 'admin': return "Manajemen Pengurus BSI";
+            case 'motivator': return "Manajemen Pengurus BSU";
+            case 'manager': return "Manajemen Nasabah";
+            default: return "Manajemen Data";
+        }
+    }
+    
+    const getCardDescription = () => {
+        if(!currentUser) return "Kelola data.";
+        switch(currentUser.role) {
+            case 'admin': return "Kelola data pengurus Bank Sampah Induk.";
+            case 'motivator': return "Kelola data pengurus Bank Sampah Unit.";
+            case 'manager': return "Kelola data Nasabah.";
+            default: return "Kelola data.";
+        }
+    }
+     const getAddButtonLabel = () => {
+        if(!currentUser) return "Tambah Data";
+        switch(currentUser.role) {
+            case 'admin': return "Tambah Pengurus BSI";
+            case 'motivator': return "Tambah Pengurus BSU";
+            case 'manager': return "Tambah Nasabah";
+            default: return "Tambah Data";
+        }
+    }
 
     return (
         <div className="container mx-auto p-4 md:p-8">
@@ -140,12 +193,12 @@ export default function ManagementPage() {
             <Card>
                 <CardHeader className="flex-row justify-between items-start">
                     <div>
-                        <CardTitle>Manajemen Pengurus & Nasabah</CardTitle>
-                        <CardDescription>Kelola data pengurus Bank Sampah dan Nasabah.</CardDescription>
+                        <CardTitle>{getCardTitle()}</CardTitle>
+                        <CardDescription>{getCardDescription()}</CardDescription>
                     </div>
                     <Button onClick={() => handleOpenDialog(null)}>
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Tambah Pengurus
+                        {getAddButtonLabel()}
                     </Button>
                 </CardHeader>
                 <CardContent>
@@ -162,8 +215,8 @@ export default function ManagementPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {managementUsers.length > 0 ? (
-                                    managementUsers.map(user => (
+                                {filteredUsers.length > 0 ? (
+                                    filteredUsers.map(user => (
                                         <TableRow key={user.id}>
                                             <TableCell className="font-medium">{user.name}</TableCell>
                                             <TableCell>
@@ -187,7 +240,7 @@ export default function ManagementPage() {
                                 ) : (
                                     <TableRow>
                                         <TableCell colSpan={6} className="h-24 text-center">
-                                            Belum ada data pengurus yang ditambahkan.
+                                            Belum ada data yang ditambahkan.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -200,7 +253,7 @@ export default function ManagementPage() {
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
-                        <DialogTitle>{editingUser ? 'Edit' : 'Tambah'} Data Pengurus</DialogTitle>
+                        <DialogTitle>{editingUser ? 'Edit' : 'Tambah'} Data</DialogTitle>
                     </DialogHeader>
                      <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -226,16 +279,16 @@ export default function ManagementPage() {
                                 render={({ field }) => (
                                     <FormItem>
                                     <FormLabel>Posisi</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={!editingUser}>
                                         <FormControl>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Pilih posisi" />
                                         </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            <SelectItem value="bsi">Pengurus BSI</SelectItem>
-                                            <SelectItem value="bsu">Pengurus BSU</SelectItem>
-                                            <SelectItem value="nasabah">Nasabah</SelectItem>
+                                            {currentUser?.role === 'admin' && <SelectItem value="bsi">Pengurus BSI</SelectItem>}
+                                            {currentUser?.role === 'motivator' && <SelectItem value="bsu">Pengurus BSU</SelectItem>}
+                                            {currentUser?.role === 'manager' && <SelectItem value="nasabah">Nasabah</SelectItem>}
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />
@@ -252,7 +305,7 @@ export default function ManagementPage() {
                                         <FormControl>
                                             <div className="relative">
                                                 <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                                <Input placeholder="Masukkan nama BSU" {...field} className="pl-9" />
+                                                <Input placeholder="Masukkan nama BSU" {...field} value={field.value || ''} className="pl-9" />
                                             </div>
                                         </FormControl>
                                         <FormMessage />
@@ -308,5 +361,3 @@ export default function ManagementPage() {
         </div>
     );
 }
-
-    
