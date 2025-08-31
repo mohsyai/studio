@@ -8,7 +8,6 @@ import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
 import WastePriceTab from '@/components/WastePriceTab';
-import Image from 'next/image';
 
 const initialActivities = [
   {
@@ -207,14 +206,7 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 w-full border-b bg-card">
         <div className="container flex items-center h-16 max-w-7xl">
-          <Image
-            src="/maleo-logo-2.png"
-            alt="Maleo Logo"
-            width={500}
-            height={133}
-            className="object-contain w-40 md:w-48"
-            priority
-          />
+          <h1 className="text-2xl font-bold text-primary font-headline tracking-tight">Laporan Motivator</h1>
         </div>
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
@@ -234,7 +226,7 @@ export default function Home() {
               activities={activities}
               onAddActivity={handleAddActivity} 
               onUpdateActivity={handleUpdateActivity}
-              onDeleteActivity={handleDeleteActivity} 
+              onDeleteActivity={handleDeleteActivity}
             />
           </TabsContent>
           <TabsContent value="goals">
