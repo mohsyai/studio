@@ -80,6 +80,9 @@ const initialWastePrices = [
     { id: '15', code: '50-02', name: 'Jerigen/Botol Shampo/Sabun/dll', category: 'Plastik', priceBSI: 2000, priceBSU: 1600, priceNasabah: 1300 },
     { id: '16', code: '50-03', name: 'Blow Oli Putih Tembok (Lepas Cincin)', category: 'Plastik', priceBSI: 3000, priceBSU: 2500, priceNasabah: 2000 },
     { id: '17', code: '50-04', name: 'Blow Oli Mesran (Pisah Warna)', category: 'Plastik', priceBSI: 2500, priceBSU: 2000, priceNasabah: 1700 },
+    { id: '18', code: 'LG-01', name: 'Kaleng (Kurma, Beruang, Kental Manis)', category: 'Logam', priceBSI: 700, priceBSU: 500, priceNasabah: 200 },
+    { id: '19', code: 'LG-02', name: 'Alma Kaleng (Nescafe, Sprite)', category: 'Logam', priceBSI: 10000, priceBSU: 9500, priceNasabah: 8500 },
+    { id: '20', code: 'LG-03', name: 'Alma Panci', category: 'Logam', priceBSI: 15000, priceBSU: 13000, priceNasabah: 10000 },
 ];
 
 const initialWeighings = [];
@@ -594,4 +597,3 @@ export default function Home() {
 }
 
 
-    
