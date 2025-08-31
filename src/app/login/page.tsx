@@ -79,7 +79,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center items-center">
-           <Image src="/maleo-logo.png" alt="Maleo Logo" width={200} height={60} className="mb-4" />
+          <h1 className="text-2xl font-bold text-primary font-headline tracking-tight mb-2">PROGRAM MALEO</h1>
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>Masukkan kredensial Anda untuk masuk</CardDescription>
         </CardHeader>
