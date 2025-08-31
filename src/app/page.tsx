@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import type { Activity, Goal, Kpi, GoalProgress, ChartData } from '@/lib/types';
+import type { Activity, Goal, Kpi, ChartData } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LayoutDashboard, ClipboardList, Target, Sparkles, Leaf } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
@@ -16,9 +17,9 @@ const initialActivities: Activity[] = [
     title: 'Menyelenggarakan acara penanaman 100 pohon di Taman Kota bersama komunitas lokal dan 50 sukarelawan.',
     location: 'Taman Kota',
     peopleInvolved: 'Ahmad, Budi, Chandra, 50 sukarelawan lainnya',
-    treesPlanted: 100,
     motivatorName: 'Budi Santoso',
     createdAt: new Date('2023-10-15T09:00:00'),
+    treesPlanted: 100,
   },
   {
     id: '2',
@@ -26,9 +27,9 @@ const initialActivities: Activity[] = [
     title: 'Workshop pengelolaan sampah organik untuk warga RW 05. Dihadiri oleh 35 warga.',
     location: 'Balai Warga RW 05',
     peopleInvolved: 'Warga RW 05 (35 orang)',
-    treesPlanted: 0,
     motivatorName: 'Siti Aminah',
     createdAt: new Date('2023-11-22T14:00:00'),
+    treesPlanted: 0,
   },
 ];
 
@@ -102,12 +103,20 @@ export default function Home() {
     setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date() }]);
   };
 
+  const handleUpdateActivity = (updatedActivity: Activity) => {
+    setActivities(prev => prev.map(a => a.id === updatedActivity.id ? updatedActivity : a));
+  };
+
   const handleDeleteActivity = (id: string) => {
     setActivities(prev => prev.filter(a => a.id !== id));
   };
 
   const handleAddGoal = (goal: Omit<Goal, 'id'>) => {
     setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID() }]);
+  };
+  
+  const handleUpdateGoal = (updatedGoal: Goal) => {
+    setGoals(prev => prev.map(g => g.id === updatedGoal.id ? updatedGoal : g));
   };
 
   const handleDeleteGoal = (id: string) => {
@@ -175,10 +184,20 @@ export default function Home() {
             <DashboardTab kpis={kpis} goals={goals} chartData={chartData} />
           </TabsContent>
           <TabsContent value="log">
-            <ActivityLogTab activities={activities} onAddActivity={handleAddActivity} onDeleteActivity={handleDeleteActivity} />
+            <ActivityLogTab 
+              activities={activities} 
+              onAddActivity={handleAddActivity} 
+              onUpdateActivity={handleUpdateActivity}
+              onDeleteActivity={handleDeleteActivity} 
+            />
           </TabsContent>
           <TabsContent value="goals">
-            <GoalsTab goals={goals} onAddGoal={handleAddGoal} onDeleteGoal={handleDeleteGoal} />
+            <GoalsTab 
+              goals={goals} 
+              onAddGoal={handleAddGoal}
+              onUpdateGoal={handleUpdateGoal}
+              onDeleteGoal={handleDeleteGoal}
+            />
           </TabsContent>
           <TabsContent value="ai">
             <AiInsightsTab activities={activities} />

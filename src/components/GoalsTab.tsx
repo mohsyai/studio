@@ -1,6 +1,7 @@
+
 "use client";
 
-import type { FC } from 'react';
+import { useState, useEffect, type FC } from 'react';
 import type { Goal } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,15 +16,16 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from './ui/textarea';
-
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 interface GoalsTabProps {
   goals: Goal[];
   onAddGoal: (goal: Omit<Goal, 'id'>) => void;
+  onUpdateGoal: (goal: Goal) => void;
   onDeleteGoal: (id: string) => void;
 }
 
@@ -35,8 +37,11 @@ const goalSchema = z.object({
 
 type GoalFormData = z.infer<typeof goalSchema>;
 
-const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
+const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteGoal }) => {
   const { toast } = useToast();
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
   const form = useForm<GoalFormData>({
     resolver: zodResolver(goalSchema),
     defaultValues: {
@@ -45,6 +50,25 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
       deadline: new Date(),
     }
   });
+
+  const editForm = useForm<GoalFormData>({
+    resolver: zodResolver(goalSchema),
+  });
+
+  useEffect(() => {
+    if (editingGoal) {
+      editForm.reset({
+        tugas: editingGoal.tugas,
+        namaKegiatan: editingGoal.namaKegiatan,
+        deadline: editingGoal.deadline,
+      });
+    }
+  }, [editingGoal, editForm]);
+
+  const handleOpenEditDialog = (goal: Goal) => {
+    setEditingGoal(goal);
+    setIsEditDialogOpen(true);
+  }
 
   const onSubmit: SubmitHandler<GoalFormData> = (data) => {
     onAddGoal(data);
@@ -58,6 +82,19 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
         deadline: new Date(),
     });
   };
+  
+  const onEditSubmit: SubmitHandler<GoalFormData> = (data) => {
+    if (!editingGoal) return;
+    
+    onUpdateGoal({ ...editingGoal, ...data });
+    toast({
+      title: "Sukses!",
+      description: "Tugas berhasil diperbarui.",
+    });
+    setEditingGoal(null);
+    setIsEditDialogOpen(false);
+  };
+
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -168,6 +205,9 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
                       <TableCell className="max-w-[300px] truncate">{goal.tugas}</TableCell>
                       <TableCell className="whitespace-nowrap">{format(goal.deadline, 'd MMM yyyy')}</TableCell>
                       <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(goal)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => onDeleteGoal(goal.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -187,6 +227,88 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
           </CardContent>
         </Card>
       </div>
+      
+       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Tugas</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
+               <FormField
+                  control={editForm.control}
+                  name="namaKegiatan"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nama Kegiatan</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Contoh: Penanaman Pohon Tahap 1" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="tugas"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tugas</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Contoh: Koordinasi dengan komunitas lokal dan siapkan 50 bibit pohon." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="deadline"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Batas Waktu</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                            >
+                              {field.value ? (
+                                format(field.value, "d MMMM yyyy", { locale: id })
+                              ) : (
+                                <span>Pilih tanggal</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) => date < new Date()}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="secondary">Batal</Button>
+                </DialogClose>
+                <Button type="submit" disabled={editForm.formState.isSubmitting}>Simpan Perubahan</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

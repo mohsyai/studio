@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { FC } from 'react';
 import type { Activity } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
@@ -13,18 +14,20 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin, PlusCircle, Trash2, Users, Trees, User, Upload, FileDown, Loader2 } from 'lucide-react';
+import { MapPin, PlusCircle, Trash2, Users, User, Upload, FileDown, Loader2, Pencil } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 
 interface ActivityLogTabProps {
   activities: Activity[];
   onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl' | 'treesPlanted'> & { photoUrl?: string, treesPlanted: number }) => void;
+  onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
 }
 
@@ -34,14 +37,17 @@ const activitySchema = z.object({
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
-  photo: z.instanceof(File).optional(),
+  photo: z.any().optional(),
 });
 
 type ActivityFormData = z.infer<typeof activitySchema>;
 
-const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onDeleteActivity }) => {
+const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, onUpdateActivity, onDeleteActivity }) => {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
   const form = useForm<ActivityFormData>({
     resolver: zodResolver(activitySchema),
     defaultValues: {
@@ -52,13 +58,35 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       peopleInvolved: '',
     }
   });
+  
+  const editForm = useForm<ActivityFormData>({
+    resolver: zodResolver(activitySchema),
+  });
+
+  useEffect(() => {
+    if (editingActivity) {
+      editForm.reset({
+        date: editingActivity.date,
+        title: editingActivity.title,
+        location: editingActivity.location,
+        motivatorName: editingActivity.motivatorName,
+        peopleInvolved: editingActivity.peopleInvolved,
+        photo: undefined, // Don't pre-fill file input
+      });
+    }
+  }, [editingActivity, editForm]);
+
+  const handleOpenEditDialog = (activity: Activity) => {
+    setEditingActivity(activity);
+    setIsEditDialogOpen(true);
+  };
 
   const onSubmit: SubmitHandler<ActivityFormData> = (data) => {
     const { photo, ...activityData } = data;
     const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || '', treesPlanted: 0 };
 
 
-    if (photo) {
+    if (photo instanceof File) {
       const reader = new FileReader();
       reader.onloadend = () => {
         onAddActivity({ ...finalData, photoUrl: reader.result as string });
@@ -80,6 +108,30 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       peopleInvolved: '',
       photo: undefined,
     });
+  };
+
+  const onEditSubmit: SubmitHandler<ActivityFormData> = (data) => {
+    if (!editingActivity) return;
+
+    const { photo, ...activityData } = data;
+    const finalData = { ...editingActivity, ...activityData, peopleInvolved: activityData.peopleInvolved || '' };
+
+    if (photo instanceof File) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        onUpdateActivity({ ...finalData, photoUrl: reader.result as string });
+      };
+      reader.readAsDataURL(photo);
+    } else {
+       onUpdateActivity(finalData);
+    }
+    
+    toast({
+      title: "Sukses!",
+      description: "Aktivitas berhasil diperbarui.",
+    });
+    setEditingActivity(null);
+    setIsEditDialogOpen(false);
   };
   
   const handleDownloadPdf = async () => {
@@ -252,7 +304,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                                 onChange(e.target.files[0]);
                               }
                             }}
-                            {...rest}
                           />
                         </div>
                       </FormControl>
@@ -260,7 +311,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                     </FormItem>
                   )}
                 />
-
 
                 <FormField
                   control={form.control}
@@ -350,6 +400,9 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                         )}
                       </TableCell>
                       <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(activity)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => onDeleteActivity(activity.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -369,6 +422,103 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Aktivitas</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Judul Kegiatan</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="motivatorName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nama Motivator</FormLabel>
+                    <FormControl>
+                       <div className="relative">
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input className="pl-9" {...field} />
+                        </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="photo"
+                render={({ field: { onChange, ...rest } }) => (
+                  <FormItem>
+                    <FormLabel>Ubah Foto (Opsional)</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          type="file"
+                          className="pl-9"
+                          accept="image/*"
+                          onChange={(e) => e.target.files && onChange(e.target.files[0])}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Lokasi</FormLabel>
+                    <FormControl>
+                       <div className="relative">
+                          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input className="pl-9" {...field} />
+                        </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="peopleInvolved"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nama Orang Terlibat</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="secondary">Batal</Button>
+                </DialogClose>
+                <Button type="submit" disabled={editForm.formState.isSubmitting}>Simpan Perubahan</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
