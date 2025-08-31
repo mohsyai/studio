@@ -60,9 +60,9 @@ const initialGoals = [
 ];
 
 const initialWastePrices = [
-    { id: '1', code: 'BOT-PLA', name: 'Botol Plastik', price: 2500 },
-    { id: '2', code: 'KRD', name: 'Kardus', price: 1500 },
-    { id: '3', code: 'KOR', name: 'Koran Bekas', price: 1200 },
+    { id: '1', code: 'BOT-PLA', name: 'Botol Plastik', category: 'Plastik', price: 2500 },
+    { id: '2', code: 'KRD', name: 'Kardus', category: 'Kertas', price: 1500 },
+    { id: '3', code: 'KOR', name: 'Koran Bekas', category: 'Kertas', price: 1200 },
 ];
 
 
