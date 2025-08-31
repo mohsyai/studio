@@ -6,16 +6,20 @@ import type { WastePrice } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
+
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Trash2, Pencil, Tag, DollarSign, Barcode } from 'lucide-react';
+import { PlusCircle, Trash2, Pencil, Tag, DollarSign, Barcode, FileDown, Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Textarea } from './ui/textarea';
 
 interface WastePriceTabProps {
   wastePrices: WastePrice[];
@@ -39,6 +43,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
   const { toast } = useToast();
   const [editingItem, setEditingItem] = useState<WastePrice | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const form = useForm<WastePriceFormData>({
     resolver: zodResolver(wastePriceSchema),
@@ -96,6 +101,60 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
   }
+
+  const handleDownloadPdf = () => {
+    if (wastePrices.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Tidak ada data",
+        description: "Tidak ada harga sampah untuk diunduh.",
+      });
+      return;
+    }
+    setIsDownloading(true);
+
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const margin = 15;
+      let yPos = margin;
+
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Daftar Harga Sampah', pageWidth / 2, yPos, { align: 'center' });
+      yPos += 10;
+      
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(`Tanggal Laporan: ${format(new Date(), 'd MMMM yyyy', { locale: id })}`, pageWidth / 2, yPos, { align: 'center' });
+      yPos += 15;
+      
+      (pdf as any).autoTable({
+        startY: yPos,
+        head: [['No', 'Kode', 'Nama Sampah', 'Harga/kg']],
+        body: wastePrices.map((item, index) => [
+          index + 1,
+          item.code,
+          item.name,
+          formatCurrency(item.price)
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [22, 163, 74] }, // Primary color
+        margin: { left: margin, right: margin },
+      });
+
+      pdf.save(`laporan-harga-sampah-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate PDF", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Membuat PDF",
+        description: "Terjadi kesalahan saat membuat file PDF.",
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
 
   return (
@@ -170,9 +229,15 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
       </div>
       <div className="md:col-span-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Daftar Harga Sampah</CardTitle>
-            <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
+          <CardHeader className="flex flex-row justify-between items-start">
+            <div>
+              <CardTitle>Daftar Harga Sampah</CardTitle>
+              <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
+            </div>
+             <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
+                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                Unduh PDF
+            </Button>
           </CardHeader>
           <CardContent>
             <div className="relative w-full overflow-auto border rounded-md">
@@ -286,3 +351,5 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 };
 
 export default WastePriceTab;
+
+    
