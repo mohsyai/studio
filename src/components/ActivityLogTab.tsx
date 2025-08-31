@@ -636,3 +636,5 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, goals, onAddActiv
 };
 
 export default ActivityLogTab;
+
+    
