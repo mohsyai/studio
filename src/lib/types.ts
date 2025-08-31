@@ -9,6 +9,7 @@ export type Activity = {
   photoUrl?: string;
   motivatorName: string;
   createdAt: Date;
+  goalId?: string;
 };
 
 export type Goal = {

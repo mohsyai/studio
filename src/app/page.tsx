@@ -222,6 +222,7 @@ export default function Home() {
           <TabsContent value="log">
             <ActivityLogTab 
               activities={activities} 
+              goals={goals}
               onAddActivity={handleAddActivity} 
               onUpdateActivity={handleUpdateActivity}
               onDeleteActivity={handleDeleteActivity} 
