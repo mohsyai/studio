@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { format } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
 import { id } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -458,6 +458,14 @@ export default function Home() {
   }
   
   const filteredActivities = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+  
+  const goalsForMotivator = isMotivator
+    ? goals.filter(goal => {
+        // Hide goals that are more than 6 days past their deadline
+        return differenceInDays(new Date(), goal.deadline) <= 6;
+      })
+    : goals;
+
 
   const getTabListClassName = () => {
     let baseClass = "grid w-full mb-6 sm:w-auto ";
@@ -527,7 +535,7 @@ export default function Home() {
           <TabsContent value="dashboard">
             <DashboardTab 
                 kpis={kpis} 
-                goals={goals} 
+                goals={goalsForMotivator} 
                 chartData={chartData} 
                 currentUser={currentUser}
                 activities={activities}
@@ -585,3 +593,5 @@ export default function Home() {
   );
 }
 
+
+    

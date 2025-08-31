@@ -6,7 +6,7 @@ import type { Kpi, Goal, ChartData, Activity, Weighing, User, MotivatorRank } fr
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History, Mail, Check, Award, Trophy } from "lucide-react"
-import { format, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow, differenceInDays } from "date-fns";
 import { id } from 'date-fns/locale';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
@@ -53,8 +53,11 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
   const isManager = currentUser?.role === 'manager';
   const isMotivator = currentUser?.role === 'motivator';
   
-  const goalsForDisplay = isMotivator 
-    ? goals 
+  const goalsForDisplay = isMotivator
+    ? goals.filter(goal => {
+        // Hide goals that are more than 6 days past their deadline
+        return differenceInDays(new Date(), goal.deadline) <= 6;
+      })
     : goals.sort((a, b) => a.deadline.getTime() - b.deadline.getTime()).slice(0, 5);
     
   const topMotivators = motivatorRanking.slice(0, 5);
@@ -260,3 +263,5 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
 }
 
 export default DashboardTab;
+
+    
