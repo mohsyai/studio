@@ -8,7 +8,7 @@ import { id } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale, Users as UsersIcon } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale, Users as UsersIcon, Award } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
@@ -401,6 +401,8 @@ export default function Home() {
     // Admin and Manager see all activities, Motivator sees only their own.
     const activitiesForKpi = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
     const weighingsForKpi = (isAdmin || isManager) ? weighings : weighings.filter(w => w.motivatorName === currentUser.username);
+    
+    const motivatorActivities = activities.filter(act => act.motivatorName === currentUser.username);
 
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
@@ -408,6 +410,7 @@ export default function Home() {
       totalMotivators: totalMotivators,
       totalAllActivities: activities.length,
       totalWeighings: weighingsForKpi.length,
+      totalPoints: motivatorActivities.length,
     };
   }, [activities, allUsers, currentUser, weighings, isAdmin, isManager]);
 

@@ -26,6 +26,7 @@ export type Kpi = {
   totalMotivators: number;
   totalAllActivities: number;
   totalWeighings: number;
+  totalPoints: number;
 };
 
 export type WastePrice = {
@@ -83,5 +84,3 @@ export type ManagementUser = {
   phone: string;
   address: string;
 };
-
-    

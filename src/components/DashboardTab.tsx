@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData, Activity, Weighing, User } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History, Mail, Check } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History, Mail, Check, Award } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 import { Avatar, AvatarFallback } from './ui/avatar';
@@ -58,7 +58,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
 
   return (
     <div className="space-y-6">
-      <div className={`grid gap-4 md:grid-cols-2 ${isAdmin || isManager ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+      <div className={`grid gap-4 md:grid-cols-2 ${isAdmin || isManager ? 'lg:grid-cols-4' : (isMotivator ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}`}>
         {(isAdmin || isManager) && (
             <>
                 <KpiCard title="Total Pengguna Aktif" value={kpis.totalMotivators} icon={<Users2 className="h-4 w-4 text-muted-foreground" />} description="Motivator & Manager terdaftar" />
@@ -71,6 +71,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
             <>
                 <KpiCard title="Kegiatan Saya" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang saya laksanakan" />
                 <KpiCard title="Penimbangan" value={kpis.totalWeighings} icon={<Scale className="h-4 w-4 text-muted-foreground" />} description="Jumlah penimbangan telah dilaksanakan" />
+                <KpiCard title="Poin Saya" value={kpis.totalPoints} icon={<Award className="h-4 w-4 text-muted-foreground" />} description="Poin dari setiap aktivitas yang dicatat" />
             </>
         )}
       </div>
