@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2 } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 
@@ -13,6 +13,7 @@ interface DashboardTabProps {
   kpis: Kpi;
   goals: Goal[];
   chartData: ChartData[];
+  isAdmin: boolean;
 }
 
 const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode; description: string }> = ({ title, value, icon, description }) => (
@@ -28,12 +29,18 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin }) => {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+      <div className={`grid gap-4 md:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-2'}`}>
+        {isAdmin && (
+            <>
+                <KpiCard title="Total Motivator" value={kpis.totalMotivators} icon={<Users2 className="h-4 w-4 text-muted-foreground" />} description="Jumlah motivator terdaftar" />
+                <KpiCard title="Total Kegiatan" value={kpis.totalAllActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah semua kegiatan motivator" />
+            </>
+        )}
         <KpiCard title="Orang Terlibat" value={kpis.totalPeople} icon={<Users className="h-4 w-4 text-muted-foreground" />} description="Total partisipasi dalam kegiatan" />
-        <KpiCard title="Total Kegiatan" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang telah dilaksanakan" />
+        <KpiCard title="Kegiatan Saya" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang saya laksanakan" />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

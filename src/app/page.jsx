@@ -67,6 +67,7 @@ export default function Home() {
   const [wastePrices, setWastePrices] = useState([]);
   const [isMounted, setIsMounted] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  const [allUsers, setAllUsers] = useState([]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -77,6 +78,9 @@ export default function Home() {
       } else {
         setCurrentUser(JSON.parse(user));
       }
+      
+      const users = JSON.parse(localStorage.getItem('motivator-users') || '[]');
+      setAllUsers(users);
 
       const storedActivities = localStorage.getItem('motivator-activities');
       if (storedActivities) {
@@ -140,7 +144,7 @@ export default function Home() {
   };
 
   const handleAddActivity = (activity) => {
-    setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date() }]);
+    setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date(), motivatorName: currentUser?.username || 'Unknown' }]);
   };
 
   const handleUpdateActivity = (updatedActivity) => {
@@ -193,11 +197,15 @@ export default function Home() {
   };
 
   const kpis = useMemo(() => {
+    const totalMotivators = allUsers.filter(u => u.role === 'motivator').length;
+    const activitiesForUser = currentUser?.role === 'admin' ? activities : activities.filter(act => act.motivatorName === currentUser.username);
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
-      totalActivities: activities.length,
+      totalActivities: activitiesForUser.length,
+      totalMotivators: totalMotivators,
+      totalAllActivities: activities.length,
     };
-  }, [activities]);
+  }, [activities, allUsers, currentUser]);
 
  const chartData = useMemo(() => {
     const dataByMonth = {};
@@ -220,6 +228,8 @@ export default function Home() {
   }
   
   const isAdmin = currentUser?.role === 'admin';
+  const filteredActivities = isAdmin ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -256,14 +266,15 @@ export default function Home() {
           </TabsList>
 
           <TabsContent value="dashboard">
-            <DashboardTab kpis={kpis} goals={goals} chartData={chartData} />
+            <DashboardTab kpis={kpis} goals={goals} chartData={chartData} isAdmin={isAdmin} />
           </TabsContent>
           <TabsContent value="log">
             <ActivityLogTab 
-              activities={activities}
+              activities={filteredActivities}
               onAddActivity={handleAddActivity} 
               onUpdateActivity={handleUpdateActivity}
               onDeleteActivity={handleDeleteActivity}
+              currentUser={currentUser}
             />
           </TabsContent>
           {isAdmin && (

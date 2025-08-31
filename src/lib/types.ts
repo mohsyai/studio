@@ -22,6 +22,8 @@ export type Goal = {
 export type Kpi = {
   totalPeople: number;
   totalActivities: number;
+  totalMotivators: number;
+  totalAllActivities: number;
 };
 
 export type WastePrice = {
