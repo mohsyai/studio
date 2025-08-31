@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MapPin, PlusCircle, Trash2, Users, Trees, User, Upload } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
@@ -20,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl'> & { photoUrl?: string }) => void;
+  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl' | 'treesPlanted'> & { photoUrl?: string, treesPlanted: number }) => void;
   onDeleteActivity: (id: string) => void;
 }
 
@@ -29,8 +30,7 @@ const activitySchema = z.object({
   title: z.string().min(10, "Judul minimal 10 karakter."),
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
-  peopleInvolved: z.coerce.number().min(0, "Jumlah orang tidak boleh negatif.").default(0),
-  treesPlanted: z.coerce.number().min(0, "Jumlah pohon tidak boleh negatif.").default(0),
+  peopleInvolved: z.string().optional(),
   photo: z.instanceof(File).optional(),
 });
 
@@ -45,22 +45,23 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       title: '',
       location: '',
       motivatorName: '',
-      peopleInvolved: 0,
-      treesPlanted: 0,
+      peopleInvolved: '',
     }
   });
 
   const onSubmit: SubmitHandler<ActivityFormData> = (data) => {
     const { photo, ...activityData } = data;
+    const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || '', treesPlanted: 0 };
+
 
     if (photo) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        onAddActivity({ ...activityData, photoUrl: reader.result as string });
+        onAddActivity({ ...finalData, photoUrl: reader.result as string });
       };
       reader.readAsDataURL(photo);
     } else {
-      onAddActivity(activityData);
+      onAddActivity(finalData);
     }
     
     toast({
@@ -72,8 +73,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       title: '',
       location: '',
       motivatorName: '',
-      peopleInvolved: 0,
-      treesPlanted: 0,
+      peopleInvolved: '',
       photo: undefined,
     });
   };
@@ -165,40 +165,19 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   )}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="peopleInvolved"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Orang Terlibat</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input type="number" className="pl-9" {...field} />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="treesPlanted"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Pohon Ditanam</FormLabel>
-                        <FormControl>
-                         <div className="relative">
-                            <Trees className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input type="number" className="pl-9" {...field} />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                 <FormField
+                  control={form.control}
+                  name="peopleInvolved"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nama Orang Terlibat</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Contoh: Budi, Siti, Agus (pisahkan dengan koma)" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
                   <PlusCircle className="mr-2 h-4 w-4" /> Tambah Aktivitas
@@ -222,9 +201,8 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Judul</TableHead>
                   <TableHead>Motivator</TableHead>
+                  <TableHead>Orang Terlibat</TableHead>
                   <TableHead>Foto</TableHead>
-                  <TableHead className="text-center">Orang</TableHead>
-                  <TableHead className="text-center">Pohon</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -233,8 +211,9 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()).map((activity) => (
                     <TableRow key={activity.id}>
                       <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy, HH:mm')}</TableCell>
-                      <TableCell className="max-w-[250px] truncate font-semibold">{activity.title}</TableCell>
+                      <TableCell className="max-w-[200px] truncate font-semibold">{activity.title}</TableCell>
                       <TableCell>{activity.motivatorName}</TableCell>
+                      <TableCell className="max-w-[150px] truncate">{activity.peopleInvolved || '-'}</TableCell>
                       <TableCell>
                         {activity.photoUrl ? (
                           <Image
@@ -250,8 +229,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">{activity.peopleInvolved}</TableCell>
-                      <TableCell className="text-center">{activity.treesPlanted}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => onDeleteActivity(activity.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
@@ -261,7 +238,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>

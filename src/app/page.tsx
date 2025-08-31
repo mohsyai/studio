@@ -15,7 +15,7 @@ const initialActivities: Activity[] = [
     date: new Date('2023-10-15T09:00:00'),
     title: 'Menyelenggarakan acara penanaman 100 pohon di Taman Kota bersama komunitas lokal dan 50 sukarelawan.',
     location: 'Taman Kota',
-    peopleInvolved: 50,
+    peopleInvolved: 'Ahmad, Budi, Chandra, 50 sukarelawan lainnya',
     treesPlanted: 100,
     motivatorName: 'Budi Santoso',
     createdAt: new Date('2023-10-15T09:00:00'),
@@ -25,7 +25,7 @@ const initialActivities: Activity[] = [
     date: new Date('2023-11-22T14:00:00'),
     title: 'Workshop pengelolaan sampah organik untuk warga RW 05. Dihadiri oleh 35 warga.',
     location: 'Balai Warga RW 05',
-    peopleInvolved: 35,
+    peopleInvolved: 'Warga RW 05 (35 orang)',
     treesPlanted: 0,
     motivatorName: 'Siti Aminah',
     createdAt: new Date('2023-11-22T14:00:00'),
@@ -115,11 +115,17 @@ export default function Home() {
   const handleDeleteGoal = (id: string) => {
     setGoals(prev => prev.filter(g => g.id !== id));
   };
+  
+  const getPeopleCount = (peopleInvolved: string) => {
+    if (!peopleInvolved) return 0;
+    const names = peopleInvolved.split(',').map(name => name.trim()).filter(Boolean);
+    return names.length;
+  };
 
   const kpis = useMemo<Kpi>(() => {
     return {
       totalTrees: activities.reduce((sum, act) => sum + act.treesPlanted, 0),
-      totalPeople: activities.reduce((sum, act) => sum + act.peopleInvolved, 0),
+      totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
       totalActivities: activities.length,
       awarenessEvents: activities.filter(act => act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi')).length,
       totalWaste: 0, // activities.reduce((sum, act) => sum + act.wasteCollected, 0),
@@ -130,7 +136,7 @@ export default function Home() {
     return goals.map(goal => {
       const current = activities.reduce((sum, act) => {
         if (goal.metric === 'treesPlanted') return sum + act.treesPlanted;
-        if (goal.metric === 'peopleInvolved') return sum + act.peopleInvolved;
+        if (goal.metric === 'peopleInvolved') return sum + getPeopleCount(act.peopleInvolved);
         if (goal.metric === 'wasteCollected') return sum; // + act.wasteCollected;
         if (goal.metric === 'eventsOrganized') {
            if (act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi') || act.title.toLowerCase().includes('acara')) {
@@ -152,7 +158,7 @@ export default function Home() {
         dataByMonth[month] = { trees: 0, people: 0 };
       }
       dataByMonth[month].trees += act.treesPlanted;
-      dataByMonth[month].people += act.peopleInvolved;
+      dataByMonth[month].people += getPeopleCount(act.peopleInvolved);
     });
 
     return Object.keys(dataByMonth).map(month => ({

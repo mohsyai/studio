@@ -31,8 +31,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
 const DashboardTab: FC<DashboardTabProps> = ({ kpis, goalProgress, chartData }) => {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <KpiCard title="Pohon Ditanam" value={kpis.totalTrees} icon={<Trees className="h-4 w-4 text-muted-foreground" />} description="Total pohon yang telah ditanam" />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <KpiCard title="Orang Terlibat" value={kpis.totalPeople} icon={<Users className="h-4 w-4 text-muted-foreground" />} description="Total partisipasi dalam kegiatan" />
         <KpiCard title="Total Kegiatan" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang telah dilaksanakan" />
         <KpiCard title="Acara Kesadaran" value={kpis.awarenessEvents} icon={<Trophy className="h-4 w-4 text-muted-foreground" />} description="Workshop, sosialisasi, dll." />

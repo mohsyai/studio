@@ -3,7 +3,7 @@ export type Activity = {
   date: Date;
   title: string;
   location: string;
-  peopleInvolved: number;
+  peopleInvolved: string; // Changed from number to string to store names
   treesPlanted: number;
   photoUrl?: string;
   motivatorName: string;

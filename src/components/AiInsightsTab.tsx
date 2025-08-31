@@ -36,7 +36,7 @@ const AiInsightsTab: FC<AiInsightsTabProps> = ({ activities }) => {
       setInsights(null);
 
       const activityLogs = activities
-        .map(act => `Tanggal: ${act.date.toLocaleDateString()}, Lokasi: ${act.location}, Judul: ${act.title}, Orang Terlibat: ${act.peopleInvolved}, Pohon Ditanam: ${act.treesPlanted}`)
+        .map(act => `Tanggal: ${act.date.toLocaleDateString()}, Lokasi: ${act.location}, Judul: ${act.title}, Orang Terlibat: ${act.peopleInvolved}`)
         .join('\n');
 
       try {
