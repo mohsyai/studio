@@ -52,8 +52,8 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
       <div className={`grid gap-4 md:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {isAdmin && (
             <>
-                <KpiCard title="Total Motivator" value={kpis.totalMotivators} icon={<Users2 className="h-4 w-4 text-muted-foreground" />} description="Jumlah motivator terdaftar" />
-                <KpiCard title="Total Kegiatan" value={kpis.totalAllActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah semua kegiatan motivator" />
+                <KpiCard title="Total Pengguna Aktif" value={kpis.totalMotivators} icon={<Users2 className="h-4 w-4 text-muted-foreground" />} description="Motivator & Manager terdaftar" />
+                <KpiCard title="Total Kegiatan" value={kpis.totalAllActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah semua kegiatan pengguna" />
             </>
         )}
         <KpiCard title="Orang Terlibat" value={kpis.totalPeople} icon={<Users className="h-4 w-4 text-muted-foreground" />} description="Total partisipasi dalam kegiatan" />
@@ -130,7 +130,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
                 <div>
                 <CardTitle>Aktivitas Terbaru</CardTitle>
                 <CardDescription>
-                    5 aktivitas terakhir yang dikirim oleh motivator.
+                    5 aktivitas terakhir yang dikirim oleh pengguna.
                 </CardDescription>
                 </div>
                 <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
@@ -169,7 +169,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
                 <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                         <CardTitle>Riwayat Penimbangan Terbaru</CardTitle>
-                        <CardDescription>5 penimbangan terakhir oleh motivator.</CardDescription>
+                        <CardDescription>5 penimbangan terakhir oleh pengguna.</CardDescription>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => router.push('/admin/weighings')}>
                         <History className="mr-2 h-4 w-4" />

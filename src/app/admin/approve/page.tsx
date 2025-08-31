@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { Check, ArrowLeft } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 export default function ApprovalPage() {
     const router = useRouter();
@@ -53,8 +54,8 @@ export default function ApprovalPage() {
             </Button>
             <Card>
                 <CardHeader>
-                    <CardTitle>Persetujuan Motivator</CardTitle>
-                    <CardDescription>Setujui pendaftaran motivator baru agar mereka bisa login.</CardDescription>
+                    <CardTitle>Persetujuan Pengguna</CardTitle>
+                    <CardDescription>Setujui pendaftaran pengguna baru agar mereka bisa login.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="border rounded-md">
@@ -62,6 +63,7 @@ export default function ApprovalPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Username</TableHead>
+                                    <TableHead>Peran</TableHead>
                                     <TableHead className="text-right">Aksi</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -70,6 +72,11 @@ export default function ApprovalPage() {
                                     unapprovedUsers.map(user => (
                                         <TableRow key={user.id}>
                                             <TableCell className="font-medium">{user.username}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={user.role === 'manager' ? 'secondary' : 'outline'}>
+                                                  {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                                                </Badge>
+                                            </TableCell>
                                             <TableCell className="text-right">
                                                 <Button size="sm" onClick={() => handleApprove(user.id)}>
                                                     <Check className="mr-2 h-4 w-4" />
@@ -80,8 +87,8 @@ export default function ApprovalPage() {
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={2} className="h-24 text-center">
-                                            Tidak ada motivator yang menunggu persetujuan.
+                                        <TableCell colSpan={3} className="h-24 text-center">
+                                            Tidak ada pengguna yang menunggu persetujuan.
                                         </TableCell>
                                     </TableRow>
                                 )}

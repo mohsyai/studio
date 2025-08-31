@@ -386,7 +386,7 @@ export default function Home() {
 
   const kpis = useMemo(() => {
     if (!currentUser) return {};
-    const totalMotivators = allUsers.filter(u => u.role === 'motivator').length;
+    const totalMotivators = allUsers.filter(u => u.role === 'motivator' || u.role === 'manager').length;
     const activitiesForUser = currentUser.role === 'admin' ? activities : activities.filter(act => act.motivatorName === currentUser.username);
     const weighingsForUser = currentUser.role === 'admin' ? weighings : weighings.filter(w => w.motivatorName === currentUser.username);
     return {
@@ -419,6 +419,8 @@ export default function Home() {
   }
   
   const isAdmin = currentUser?.role === 'admin';
+  const isManagerOrMotivator = currentUser?.role === 'manager' || currentUser?.role === 'motivator';
+
   const filteredActivities = isAdmin ? activities : activities.filter(act => act.motivatorName === currentUser.username);
 
 
@@ -448,7 +450,7 @@ export default function Home() {
            <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-4'}`}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
-            {!isAdmin && (
+            {isManagerOrMotivator && (
                <TabsTrigger value="weighing"><Scale className="mr-2" />Penimbangan</TabsTrigger>
             )}
             {isAdmin && (
@@ -478,7 +480,7 @@ export default function Home() {
               currentUser={currentUser}
             />
           </TabsContent>
-           {!isAdmin && (
+           {isManagerOrMotivator && (
             <TabsContent value="weighing">
                 <WeighingTab
                   weighings={weighings.filter(w => w.motivatorName === currentUser.username)}

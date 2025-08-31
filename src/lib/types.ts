@@ -65,7 +65,7 @@ export type User = {
     id: string;
     username: string;
     password?: string; // Should be hashed in a real app
-    role: 'admin' | 'motivator';
+    role: 'admin' | 'motivator' | 'manager';
     approved: boolean;
     fullName?: string;
     ktp?: string;

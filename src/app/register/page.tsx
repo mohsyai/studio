@@ -13,11 +13,13 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { KeyRound, User as UserIcon } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 
 const registerSchema = z.object({
   username: z.string().min(3, 'Username minimal 3 karakter'),
   password: z.string().min(6, 'Password minimal 6 karakter'),
+  role: z.enum(['motivator', 'manager'], { required_error: "Anda harus memilih peran."}),
 });
 
 type RegisterForm = z.infer<typeof registerSchema>;
@@ -31,6 +33,7 @@ export default function RegisterPage() {
     defaultValues: {
       username: '',
       password: '',
+      role: 'motivator',
     },
   });
 
@@ -52,7 +55,7 @@ export default function RegisterPage() {
       id: crypto.randomUUID(),
       username: data.username,
       password: data.password, // IMPORTANT: In a real app, ALWAYS HASH a password
-      role: 'motivator',
+      role: data.role,
       approved: false,
     };
 
@@ -71,7 +74,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-background">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Daftar Akun Motivator</CardTitle>
+          <CardTitle className="text-2xl">Daftar Akun Baru</CardTitle>
           <CardDescription>Buat akun baru untuk memulai</CardDescription>
         </CardHeader>
         <CardContent>
@@ -104,6 +107,40 @@ export default function RegisterPage() {
                         <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input type="password" placeholder="Minimal 6 karakter" {...field} className="pl-9" />
                       </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <FormLabel>Daftar sebagai</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="flex space-x-4"
+                      >
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="motivator" />
+                          </FormControl>
+                          <FormLabel className="font-normal">
+                            Motivator
+                          </FormLabel>
+                        </FormItem>
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="manager" />
+                          </FormControl>
+                          <FormLabel className="font-normal">
+                            Manager
+                          </FormLabel>
+                        </FormItem>
+                      </RadioGroup>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
