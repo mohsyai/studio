@@ -266,7 +266,7 @@ export default function Home() {
           </TabsList>
 
           <TabsContent value="dashboard">
-            <DashboardTab kpis={kpis} goals={goals} chartData={chartData} isAdmin={isAdmin} />
+            <DashboardTab kpis={kpis} goals={goals} chartData={chartData} isAdmin={isAdmin} activities={activities} />
           </TabsContent>
           <TabsContent value="log">
             <ActivityLogTab 
@@ -303,3 +303,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

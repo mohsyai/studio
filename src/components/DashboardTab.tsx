@@ -2,18 +2,21 @@
 "use client"
 
 import type { FC } from 'react';
-import type { Kpi, Goal, ChartData } from '@/lib/types';
+import type { Kpi, Goal, ChartData, Activity } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2 } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2, Clock } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
+import { Avatar, AvatarFallback } from './ui/avatar';
+
 
 interface DashboardTabProps {
   kpis: Kpi;
   goals: Goal[];
   chartData: ChartData[];
   isAdmin: boolean;
+  activities: Activity[];
 }
 
 const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode; description: string }> = ({ title, value, icon, description }) => (
@@ -29,7 +32,11 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, activities }) => {
+  const recentActivities = activities
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 5);
+
   return (
     <div className="space-y-6">
       <div className={`grid gap-4 md:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-2'}`}>
@@ -43,8 +50,8 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin }
         <KpiCard title="Kegiatan Saya" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang saya laksanakan" />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle>Daftar Tugas Mendatang</CardTitle>
             <CardDescription>Tugas yang perlu segera diselesaikan.</CardDescription>
@@ -75,7 +82,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin }
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Ringkasan Aktivitas</CardTitle>
             <CardDescription>Kinerja 6 bulan terakhir.</CardDescription>
@@ -102,8 +109,47 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin }
           </CardContent>
         </Card>
       </div>
+
+       {isAdmin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Aktivitas Terbaru</CardTitle>
+            <CardDescription>
+              Daftar 5 aktivitas terakhir yang dikirim oleh motivator.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {recentActivities.length > 0 ? (
+                recentActivities.map((activity) => (
+                  <div key={activity.id} className="flex items-center gap-4">
+                    <Avatar className="hidden h-9 w-9 sm:flex">
+                        <AvatarFallback>{activity.motivatorName.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-1">
+                      <p className="text-sm font-medium leading-none truncate max-w-xs md:max-w-md lg:max-w-lg">
+                        {activity.title}
+                      </p>
+                      <p className="text-sm text-muted-foreground flex items-center">
+                        <User className="w-3 h-3 mr-1.5" /> {activity.motivatorName}
+                        <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(activity.createdAt, { locale: id, addSuffix: true })}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  Belum ada aktivitas yang dikirim.
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }
 
 export default DashboardTab;
+
+    
