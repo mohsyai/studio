@@ -5,11 +5,12 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData, Activity, Weighing } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2, Clock, FileDown, Loader2, Scale, Building } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2, Clock, FileDown, Loader2, Scale, Building, History } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
+import { useRouter } from 'next/navigation';
 
 
 interface DashboardTabProps {
@@ -37,6 +38,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
 );
 
 const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, activities, weighings, onDownloadPdf, isDownloading }) => {
+  const router = useRouter();
   const recentActivities = activities
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 5);
@@ -164,9 +166,15 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
             </CardContent>
             </Card>
              <Card>
-                <CardHeader>
-                    <CardTitle>Riwayat Penimbangan Terbaru</CardTitle>
-                    <CardDescription>5 penimbangan terakhir oleh motivator.</CardDescription>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Riwayat Penimbangan Terbaru</CardTitle>
+                        <CardDescription>5 penimbangan terakhir oleh motivator.</CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => router.push('/admin/weighings')}>
+                        <History className="mr-2 h-4 w-4" />
+                        Lihat Semua
+                    </Button>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
