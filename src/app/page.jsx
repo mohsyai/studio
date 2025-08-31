@@ -167,7 +167,6 @@ export default function Home() {
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
       totalActivities: activities.length,
-      totalWaste: 0,
     };
   }, [activities]);
 
@@ -200,7 +199,7 @@ export default function Home() {
             alt="Maleo Logo"
             width={150}
             height={40}
-            className="object-contain"
+            className="object-contain w-32 md:w-40"
             priority
           />
         </div>
