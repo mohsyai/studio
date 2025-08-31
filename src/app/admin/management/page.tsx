@@ -143,7 +143,7 @@ export default function ManagementPage() {
     const allowedPositions = useMemo(() => {
         if (!currentUser) return [];
         switch(currentUser.role) {
-            case 'admin': return ['bsi'];
+            case 'admin': return ['bsi', 'bsu'];
             case 'motivator': return ['bsu'];
             case 'manager': return ['nasabah'];
             default: return [];
@@ -161,7 +161,7 @@ export default function ManagementPage() {
     const getCardTitle = () => {
         if(!currentUser) return "Manajemen Data";
         switch(currentUser.role) {
-            case 'admin': return "Manajemen Pengurus BSI";
+            case 'admin': return "Manajemen Pengurus";
             case 'motivator': return "Manajemen Pengurus BSU";
             case 'manager': return "Manajemen Nasabah";
             default: return "Manajemen Data";
@@ -171,7 +171,7 @@ export default function ManagementPage() {
     const getCardDescription = () => {
         if(!currentUser) return "Kelola data.";
         switch(currentUser.role) {
-            case 'admin': return "Kelola data pengurus Bank Sampah Induk.";
+            case 'admin': return "Kelola data pengurus Bank Sampah Induk & Unit.";
             case 'motivator': return "Kelola data pengurus Bank Sampah Unit.";
             case 'manager': return "Kelola data Nasabah.";
             default: return "Kelola data.";
@@ -180,7 +180,7 @@ export default function ManagementPage() {
      const getAddButtonLabel = () => {
         if(!currentUser) return "Tambah Data";
         switch(currentUser.role) {
-            case 'admin': return "Tambah Pengurus BSI";
+            case 'admin': return "Tambah Pengurus";
             case 'motivator': return "Tambah Pengurus BSU";
             case 'manager': return "Tambah Nasabah";
             default: return "Tambah Data";
@@ -290,6 +290,7 @@ export default function ManagementPage() {
                                         </FormControl>
                                         <SelectContent>
                                             {currentUser?.role === 'admin' && <SelectItem value="bsi">Pengurus BSI</SelectItem>}
+                                            {currentUser?.role === 'admin' && <SelectItem value="bsu">Pengurus BSU</SelectItem>}
                                             {currentUser?.role === 'motivator' && <SelectItem value="bsu">Pengurus BSU</SelectItem>}
                                             {currentUser?.role === 'manager' && <SelectItem value="nasabah">Nasabah</SelectItem>}
                                         </SelectContent>
@@ -364,3 +365,5 @@ export default function ManagementPage() {
         </div>
     );
 }
+
+    
