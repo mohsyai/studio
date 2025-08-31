@@ -29,6 +29,9 @@ const managementUserSchema = z.object({
 }).refine(data => data.position !== 'bsu' || (data.position === 'bsu' && data.bsuName && data.bsuName.length > 0), {
     message: "Nama BSU wajib diisi untuk pengurus BSU.",
     path: ["bsuName"],
+}).refine(data => data.position !== 'nasabah' || (data.position === 'nasabah' && data.bsuName && data.bsuName.length > 0), {
+    message: "Nama BSU wajib diisi untuk nasabah.",
+    path: ["bsuName"],
 });
 
 type ManagementUserFormData = z.infer<typeof managementUserSchema>;
@@ -279,7 +282,7 @@ export default function ManagementPage() {
                                 render={({ field }) => (
                                     <FormItem>
                                     <FormLabel>Posisi</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value} disabled={!editingUser}>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={!!editingUser}>
                                         <FormControl>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Pilih posisi" />
@@ -295,7 +298,7 @@ export default function ManagementPage() {
                                     </FormItem>
                                 )}
                             />
-                            {positionValue === 'bsu' && (
+                            {(positionValue === 'bsu' || positionValue === 'nasabah') && (
                                 <FormField
                                     control={form.control}
                                     name="bsuName"

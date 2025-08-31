@@ -15,12 +15,12 @@ import { ArrowLeft, Building, Home, Pencil, Phone, PlusCircle, Trash2, User as U
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 
 
 const managementUserSchema = z.object({
   name: z.string().min(3, 'Nama wajib diisi.'),
+  bsuName: z.string().min(1, 'Nama BSU wajib diisi.'),
   phone: z.string().min(10, 'Nomor telepon minimal 10 digit.'),
   address: z.string().min(5, 'Alamat wajib diisi.'),
 });
@@ -39,6 +39,7 @@ export default function CustomerManagementPage() {
         resolver: zodResolver(managementUserSchema),
         defaultValues: {
             name: '',
+            bsuName: '',
             phone: '',
             address: '',
         }
@@ -69,12 +70,14 @@ export default function CustomerManagementPage() {
         if (editingUser) {
           form.reset({
             name: editingUser.name,
+            bsuName: editingUser.bsuName || '',
             phone: editingUser.phone,
             address: editingUser.address,
           });
         } else {
             form.reset({
                 name: '',
+                bsuName: '',
                 phone: '',
                 address: '',
             });
@@ -132,6 +135,7 @@ export default function CustomerManagementPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Nama</TableHead>
+                                    <TableHead>Nama BSU</TableHead>
                                     <TableHead>No. Telepon</TableHead>
                                     <TableHead>Alamat</TableHead>
                                     <TableHead className="text-right">Aksi</TableHead>
@@ -142,6 +146,7 @@ export default function CustomerManagementPage() {
                                     filteredUsers.map(user => (
                                         <TableRow key={user.id}>
                                             <TableCell className="font-medium">{user.name}</TableCell>
+                                            <TableCell>{user.bsuName || '-'}</TableCell>
                                             <TableCell>{user.phone}</TableCell>
                                             <TableCell className="max-w-xs truncate">{user.address}</TableCell>
                                             <TableCell className="text-right">
@@ -156,7 +161,7 @@ export default function CustomerManagementPage() {
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center">
+                                        <TableCell colSpan={5} className="h-24 text-center">
                                             Belum ada data nasabah yang ditambahkan.
                                         </TableCell>
                                     </TableRow>
@@ -184,6 +189,22 @@ export default function CustomerManagementPage() {
                                         <div className="relative">
                                             <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                             <Input placeholder="Masukkan nama nasabah" {...field} className="pl-9" />
+                                        </div>
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="bsuName"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Nama BSU</FormLabel>
+                                    <FormControl>
+                                        <div className="relative">
+                                            <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                            <Input placeholder="Masukkan nama BSU" {...field} value={field.value || ''} className="pl-9" />
                                         </div>
                                     </FormControl>
                                     <FormMessage />
