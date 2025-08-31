@@ -31,7 +31,9 @@ export type WastePrice = {
   code: string;
   name: string;
   category: string;
-  price: number;
+  priceBSI: number;
+  priceBSU: number;
+  priceNasabah: number;
 };
 
 export type GoalProgress = Goal & {

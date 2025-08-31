@@ -33,9 +33,17 @@ const wastePriceSchema = z.object({
   code: z.string().min(1, "Kode wajib diisi."),
   category: z.string().min(3, "Kategori minimal 3 karakter."),
   name: z.string().min(3, "Nama sampah minimal 3 karakter."),
-  price: z.preprocess(
+  priceBSI: z.preprocess(
     (a) => parseFloat(z.string().parse(a)),
-    z.number().positive("Harga harus angka positif.")
+    z.number().positive("Harga BSI harus angka positif.")
+  ),
+  priceBSU: z.preprocess(
+    (a) => parseFloat(z.string().parse(a)),
+    z.number().positive("Harga BSU harus angka positif.")
+  ),
+  priceNasabah: z.preprocess(
+    (a) => parseFloat(z.string().parse(a)),
+    z.number().positive("Harga Nasabah harus angka positif.")
   ),
 });
 
@@ -53,7 +61,9 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
       code: '',
       name: '',
       category: '',
-      price: 0,
+      priceBSI: 0,
+      priceBSU: 0,
+      priceNasabah: 0,
     }
   });
 
@@ -67,7 +77,9 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
         code: editingItem.code,
         name: editingItem.name,
         category: editingItem.category,
-        price: editingItem.price,
+        priceBSI: editingItem.priceBSI,
+        priceBSU: editingItem.priceBSU,
+        priceNasabah: editingItem.priceNasabah,
       });
     }
   }, [editingItem, editForm]);
@@ -87,7 +99,9 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
         code: '',
         category: '',
         name: '',
-        price: 0,
+        priceBSI: 0,
+        priceBSU: 0,
+        priceNasabah: 0,
     });
   };
   
@@ -136,13 +150,15 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
       
       (pdf as any).autoTable({
         startY: yPos,
-        head: [['No', 'Kode', 'Kategori', 'Nama Sampah', 'Harga/kg']],
+        head: [['No', 'Kode', 'Kategori', 'Nama Sampah', 'Harga BSI', 'Harga BSU', 'Harga Nasabah']],
         body: wastePrices.map((item, index) => [
           index + 1,
           item.code,
           item.category,
           item.name,
-          formatCurrency(item.price)
+          formatCurrency(item.priceBSI),
+          formatCurrency(item.priceBSU),
+          formatCurrency(item.priceNasabah)
         ]),
         theme: 'striped',
         headStyles: { fillColor: [22, 163, 74] }, // Primary color
@@ -164,227 +180,187 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <div className="md:col-span-1">
-        <Card>
-          <CardHeader>
-            <CardTitle>Tambah Harga Sampah</CardTitle>
-            <CardDescription>Masukkan detail harga sampah baru.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                 <FormField
-                  control={form.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kode</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: BOT-PLA" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="category"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kategori</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Layers className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Plastik" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nama Sampah</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Botol Plastik" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="price"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Harga/kg</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input type="number" placeholder="Contoh: 2500" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Tambah Harga
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="md:col-span-2">
-        <Card>
-          <CardHeader className="flex flex-row justify-between items-start">
-            <div>
-              <div className="flex items-center gap-2">
-                <CardTitle>Daftar Harga Sampah</CardTitle>
-                <Badge variant="secondary">{wastePrices.length} Jenis</Badge>
-              </div>
-              <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
+    <div className="grid gap-6 md:grid-cols-1">
+      <Card>
+        <CardHeader className="flex flex-row justify-between items-start">
+          <div>
+            <div className="flex items-center gap-2">
+              <CardTitle>Daftar Harga Sampah</CardTitle>
+              <Badge variant="secondary">{wastePrices.length} Jenis</Badge>
             </div>
-             <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
-                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-                Unduh PDF
+            <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
+          </div>
+           <div className="flex gap-2">
+             <Button variant="outline" size="sm" onClick={() => handleOpenEditDialog({} as WastePrice)}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Tambah Harga
             </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="relative w-full overflow-auto border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Kode</TableHead>
-                  <TableHead>Kategori</TableHead>
-                  <TableHead>Nama Sampah</TableHead>
-                  <TableHead>Harga/kg</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {wastePrices.length > 0 ? (
-                  wastePrices.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.code}</TableCell>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell>{item.name}</TableCell>
-                      <TableCell>{formatCurrency(item.price)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(item)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => onDeleteWastePrice(item.id)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
-                      Belum ada harga sampah yang ditambahkan.
+            <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
+              {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+              Unduh PDF
+            </Button>
+           </div>
+        </CardHeader>
+        <CardContent>
+          <div className="relative w-full overflow-auto border rounded-md">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kode</TableHead>
+                <TableHead>Kategori</TableHead>
+                <TableHead>Nama Sampah</TableHead>
+                <TableHead>Harga BSI</TableHead>
+                <TableHead>Harga BSU</TableHead>
+                <TableHead>Harga Nasabah</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {wastePrices.length > 0 ? (
+                wastePrices.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.code}</TableCell>
+                    <TableCell>{item.category}</TableCell>
+                    <TableCell className="max-w-[250px] truncate">{item.name}</TableCell>
+                    <TableCell>{formatCurrency(item.priceBSI)}</TableCell>
+                    <TableCell>{formatCurrency(item.priceBSU)}</TableCell>
+                    <TableCell>{formatCurrency(item.priceNasabah)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(item)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => onDeleteWastePrice(item.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
                     </TableCell>
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    Belum ada harga sampah yang ditambahkan.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+          </div>
+        </CardContent>
+      </Card>
       
        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Edit Harga Sampah</DialogTitle>
+            <DialogTitle>{editingItem?.id ? 'Edit' : 'Tambah'} Harga Sampah</DialogTitle>
+             <CardDescription>Masukkan detail harga sampah baru.</CardDescription>
           </DialogHeader>
-          <Form {...editForm}>
-            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
-                <FormField
-                  control={editForm.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kode</FormLabel>
-                       <FormControl>
-                        <div className="relative">
-                          <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-               <FormField
-                  control={editForm.control}
-                  name="category"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kategori</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Layers className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Plastik" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-               <FormField
-                  control={editForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nama Sampah</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                           <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                           <Input className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={editForm.control}
-                  name="price"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Harga/kg</FormLabel>
-                      <FormControl>
-                         <div className="relative">
-                          <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input type="number" className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+          <Form {...(editingItem?.id ? editForm : form)}>
+            <form onSubmit={(editingItem?.id ? editForm : form).handleSubmit(editingItem?.id ? onEditSubmit : onSubmit)} className="space-y-4">
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                      control={(editingItem?.id ? editForm : form).control}
+                      name="code"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Kode</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input placeholder="Contoh: 10-1" className="pl-9" {...field} />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={(editingItem?.id ? editForm : form).control}
+                      name="category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Kategori</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Layers className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input placeholder="Contoh: Plastik" className="pl-9" {...field} />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={(editingItem?.id ? editForm : form).control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nama Sampah</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input placeholder="Contoh: Gelas Bening Bersih" className="pl-9" {...field} />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                </div>
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                     <FormField
+                        control={(editingItem?.id ? editForm : form).control}
+                        name="priceBSI"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Harga BSI (Rp)</FormLabel>
+                            <FormControl>
+                                <div className="relative">
+                                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input type="number" placeholder="Contoh: 2700" className="pl-9" {...field} />
+                                </div>
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                     <FormField
+                        control={(editingItem?.id ? editForm : form).control}
+                        name="priceBSU"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Harga BSU (Rp)</FormLabel>
+                            <FormControl>
+                                <div className="relative">
+                                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input type="number" placeholder="Contoh: 2400" className="pl-9" {...field} />
+                                </div>
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                     <FormField
+                        control={(editingItem?.id ? editForm : form).control}
+                        name="priceNasabah"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Harga Nasabah (Rp)</FormLabel>
+                            <FormControl>
+                                <div className="relative">
+                                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input type="number" placeholder="Contoh: 2200" className="pl-9" {...field} />
+                                </div>
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                </div>
+
               <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button" variant="secondary">Batal</Button>
                 </DialogClose>
-                <Button type="submit" disabled={editForm.formState.isSubmitting}>Simpan Perubahan</Button>
+                <Button type="submit" disabled={(editingItem?.id ? editForm : form).formState.isSubmitting}>Simpan Perubahan</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -395,5 +371,3 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 };
 
 export default WastePriceTab;
-
-    
