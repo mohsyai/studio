@@ -135,12 +135,12 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
       
       (pdf as any).autoTable({
         startY: yPos,
-        head: [['No', 'Kode', 'Nama Sampah', 'Kategori', 'Harga/kg']],
+        head: [['No', 'Kode', 'Kategori', 'Nama Sampah', 'Harga/kg']],
         body: wastePrices.map((item, index) => [
           index + 1,
           item.code,
-          item.name,
           item.category,
+          item.name,
           formatCurrency(item.price)
         ]),
         theme: 'striped',
@@ -192,14 +192,14 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 
                 <FormField
                   control={form.control}
-                  name="name"
+                  name="category"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nama Sampah</FormLabel>
+                      <FormLabel>Kategori</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Botol Plastik" className="pl-9" {...field} />
+                          <Layers className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input placeholder="Contoh: Plastik" className="pl-9" {...field} />
                         </div>
                       </FormControl>
                       <FormMessage />
@@ -209,14 +209,14 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 
                 <FormField
                   control={form.control}
-                  name="category"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Kategori</FormLabel>
+                      <FormLabel>Nama Sampah</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <Layers className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input placeholder="Contoh: Plastik" className="pl-9" {...field} />
+                          <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input placeholder="Contoh: Botol Plastik" className="pl-9" {...field} />
                         </div>
                       </FormControl>
                       <FormMessage />
@@ -267,8 +267,8 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
               <TableHeader>
                 <TableRow>
                   <TableHead>Kode</TableHead>
-                  <TableHead>Nama Sampah</TableHead>
                   <TableHead>Kategori</TableHead>
+                  <TableHead>Nama Sampah</TableHead>
                   <TableHead>Harga/kg</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
@@ -278,8 +278,8 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
                   wastePrices.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.code}</TableCell>
-                      <TableCell>{item.name}</TableCell>
                       <TableCell>{item.category}</TableCell>
+                      <TableCell>{item.name}</TableCell>
                       <TableCell>{formatCurrency(item.price)}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(item)}>
@@ -330,22 +330,6 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
                 />
                <FormField
                   control={editForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nama Sampah</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                           <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                           <Input className="pl-9" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={editForm.control}
                   name="category"
                   render={({ field }) => (
                     <FormItem>
@@ -354,6 +338,22 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
                         <div className="relative">
                           <Layers className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input placeholder="Contoh: Plastik" className="pl-9" {...field} />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+               <FormField
+                  control={editForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nama Sampah</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                           <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                           <Input className="pl-9" {...field} />
                         </div>
                       </FormControl>
                       <FormMessage />
