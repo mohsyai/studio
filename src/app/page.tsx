@@ -211,7 +211,7 @@ export default function Home() {
         <Tabs defaultValue="dashboard" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-4">
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
-            <TabsTrigger value="log"><ClipboardList className="mr-2" />Activity Log</TabsTrigger>
+            <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
             <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
             <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
           </TabsList>
