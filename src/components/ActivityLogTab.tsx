@@ -34,6 +34,7 @@ interface ActivityLogTabProps {
 const activitySchema = z.object({
   date: z.date(),
   title: z.string().min(10, "Judul minimal 10 karakter."),
+  description: z.string().optional(),
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
@@ -53,6 +54,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     defaultValues: {
       date: new Date(),
       title: '',
+      description: '',
       location: '',
       motivatorName: '',
       peopleInvolved: '',
@@ -68,6 +70,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
       editForm.reset({
         date: editingActivity.date,
         title: editingActivity.title,
+        description: editingActivity.description || '',
         location: editingActivity.location,
         motivatorName: editingActivity.motivatorName,
         peopleInvolved: editingActivity.peopleInvolved,
@@ -103,6 +106,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     form.reset({
       date: new Date(),
       title: '',
+      description: '',
       location: '',
       motivatorName: '',
       peopleInvolved: '',
@@ -181,6 +185,15 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
           pdf.setFontSize(10);
           pdf.setFont('helvetica', 'normal');
           
+          if(activity.description) {
+            const splitDescription = pdf.splitTextToSize(activity.description, pageWidth - margin * 2);
+            splitDescription.forEach((line: string) => {
+              pdf.text(line, margin, yPos);
+              yPos += 5;
+            });
+            yPos += 3;
+          }
+
           const details = [
               `Tanggal: ${format(activity.date, 'd MMM yyyy, HH:mm')}`,
               `Motivator: ${activity.motivatorName}`,
@@ -263,6 +276,20 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                       <FormLabel>Judul Kegiatan</FormLabel>
                       <FormControl>
                         <Input placeholder="Contoh: Penanaman 100 pohon" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Keterangan Kegiatan</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Contoh: Kegiatan ini bertujuan untuk..." {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -381,7 +408,10 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()).map((activity) => (
                     <TableRow key={activity.id}>
                       <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy, HH:mm')}</TableCell>
-                      <TableCell className="max-w-[200px] truncate font-semibold">{activity.title}</TableCell>
+                      <TableCell className="max-w-[200px]">
+                        <p className="font-semibold truncate">{activity.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{activity.description}</p>
+                      </TableCell>
                       <TableCell>{activity.motivatorName}</TableCell>
                       <TableCell className="max-w-[150px] truncate">{activity.peopleInvolved || '-'}</TableCell>
                       <TableCell>
@@ -438,6 +468,19 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                     <FormLabel>Judul Kegiatan</FormLabel>
                     <FormControl>
                       <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Keterangan Kegiatan</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
