@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Activity, Goal, Kpi, GoalProgress, ChartData } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LayoutDashboard, ClipboardList, Target, Sparkles, Leaf } from "lucide-react";
@@ -53,8 +53,54 @@ const initialGoals: Goal[] = [
 
 
 export default function Home() {
-  const [activities, setActivities] = useState<Activity[]>(initialActivities);
-  const [goals, setGoals] = useState<Goal[]>(initialGoals);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    try {
+      const storedActivities = localStorage.getItem('motivator-activities');
+      if (storedActivities) {
+        const parsedActivities = JSON.parse(storedActivities).map((act: any) => ({
+          ...act,
+          date: new Date(act.date),
+          createdAt: new Date(act.createdAt),
+        }));
+        setActivities(parsedActivities);
+      } else {
+        setActivities(initialActivities);
+      }
+
+      const storedGoals = localStorage.getItem('motivator-goals');
+      if (storedGoals) {
+        const parsedGoals = JSON.parse(storedGoals).map((goal: any) => ({
+          ...goal,
+          deadline: new Date(goal.deadline),
+        }));
+        setGoals(parsedGoals);
+      } else {
+        setGoals(initialGoals);
+      }
+    } catch (error) {
+        console.error("Failed to parse from localStorage", error);
+        setActivities(initialActivities);
+        setGoals(initialGoals);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem('motivator-activities', JSON.stringify(activities));
+    }
+  }, [activities, isMounted]);
+
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem('motivator-goals', JSON.stringify(goals));
+    }
+  }, [goals, isMounted]);
+
 
   const handleAddActivity = (activity: Omit<Activity, 'id' | 'createdAt'>) => {
     setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date() }]);
@@ -117,6 +163,10 @@ export default function Home() {
       OrangTerlibat: dataByMonth[month].people,
     })).slice(-6); // show last 6 months
   }, [activities]);
+  
+  if (!isMounted) {
+    return null; // or a loading spinner
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
