@@ -47,5 +47,8 @@ export type User = {
     password?: string; // Should be hashed in a real app
     role: 'admin' | 'motivator';
     approved: boolean;
+    fullName?: string;
+    ktp?: string;
+    phoneNumber?: string;
+    photoUrl?: string;
 };
-

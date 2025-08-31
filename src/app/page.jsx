@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
@@ -228,13 +228,16 @@ export default function Home() {
           <h1 className="text-2xl font-bold text-primary font-headline tracking-tight">Laporan Motivator</h1>
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Halo, {currentUser.username}</span>
+            <Button variant="outline" size="sm" onClick={() => router.push('/profile')}>
+                <UserProfileIcon className="mr-2 h-4 w-4" />Profil
+            </Button>
             {isAdmin && (
                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/approve')}>
-                    <UserCheck className="mr-2" />Persetujuan
+                    <UserCheck className="mr-2 h-4 w-4" />Persetujuan
                 </Button>
             )}
             <Button variant="ghost" size="sm" onClick={handleLogout}>
-                <LogOut className="mr-2" /> Keluar
+                <LogOut className="mr-2 h-4 w-4" /> Keluar
             </Button>
           </div>
         </div>
