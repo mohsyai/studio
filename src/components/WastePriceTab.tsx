@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, type FC, useMemo } from 'react';
 import type { WastePrice } from '@/lib/types';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Trash2, Pencil, Tag, DollarSign, Barcode, FileDown, Loader2, Layers } from 'lucide-react';
+import { PlusCircle, Trash2, Pencil, Tag, DollarSign, Barcode, FileDown, Loader2, Layers, Search } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Badge } from './ui/badge';
@@ -55,6 +55,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
   const [editingItem, setEditingItem] = useState<WastePrice | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const form = useForm<WastePriceFormData>({
     resolver: zodResolver(wastePriceSchema),
@@ -136,12 +137,24 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
   }
 
+  const filteredWastePrices = useMemo(() => {
+    if (!searchQuery) {
+        return wastePrices;
+    }
+    return wastePrices.filter(item =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.category.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [wastePrices, searchQuery]);
+
   const handleDownloadPdf = () => {
-    if (wastePrices.length === 0) {
+    const dataToDownload = filteredWastePrices;
+    if (dataToDownload.length === 0) {
       toast({
         variant: "destructive",
         title: "Tidak ada data",
-        description: "Tidak ada harga sampah untuk diunduh.",
+        description: "Tidak ada harga sampah untuk diunduh (sesuai filter pencarian).",
       });
       return;
     }
@@ -166,7 +179,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
       (pdf as any).autoTable({
         startY: yPos,
         head: [['No', 'Kode', 'Kategori', 'Nama Sampah', 'Harga BSI', 'Harga BSU', 'Harga Nasabah']],
-        body: wastePrices.map((item, index) => [
+        body: dataToDownload.map((item, index) => [
           index + 1,
           item.code,
           item.category,
@@ -198,25 +211,38 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
   return (
     <div className="grid gap-6 md:grid-cols-1">
       <Card>
-        <CardHeader className="flex flex-row justify-between items-start">
-          <div>
-            <div className="flex items-center gap-2">
-              <CardTitle>Daftar Harga Sampah</CardTitle>
-              <Badge variant="secondary">{wastePrices.length} Jenis</Badge>
+        <CardHeader>
+            <div className="flex justify-between items-start flex-wrap gap-4">
+                <div>
+                    <div className="flex items-center gap-2">
+                    <CardTitle>Daftar Harga Sampah</CardTitle>
+                    <Badge variant="secondary">{filteredWastePrices.length} Jenis</Badge>
+                    </div>
+                    <CardDescription>Daftar harga semua jenis sampah. Gunakan pencarian untuk memfilter.</CardDescription>
+                </div>
+                <div className="flex gap-2">
+                    {isAdmin && <Button variant="outline" size="sm" onClick={handleOpenAddDialog}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Tambah Harga
+                    </Button>}
+                    <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
+                    {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                    Unduh PDF
+                    </Button>
+                </div>
             </div>
-            <CardDescription>Daftar harga semua jenis sampah.</CardDescription>
-          </div>
-           <div className="flex gap-2">
-             {isAdmin && <Button variant="outline" size="sm" onClick={handleOpenAddDialog}>
-                <PlusCircle className="mr-2 h-4 w-4" /> Tambah Harga
-            </Button>}
-            <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isDownloading}>
-              {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-              Unduh PDF
-            </Button>
-           </div>
         </CardHeader>
         <CardContent>
+            <div className="mb-4">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Cari berdasarkan nama, kode, atau kategori..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-9"
+                    />
+                </div>
+            </div>
           <div className="relative w-full overflow-auto border rounded-md">
           <Table>
             <TableHeader>
@@ -231,8 +257,8 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
               </TableRow>
             </TableHeader>
             <TableBody>
-              {wastePrices.length > 0 ? (
-                wastePrices.map((item) => (
+              {filteredWastePrices.length > 0 ? (
+                filteredWastePrices.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.code}</TableCell>
                     <TableCell>{item.category}</TableCell>
@@ -253,7 +279,7 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
               ) : (
                 <TableRow>
                   <TableCell colSpan={isAdmin ? 7 : 6} className="h-24 text-center">
-                    Belum ada harga sampah yang ditambahkan.
+                    {searchQuery ? 'Tidak ada hasil yang cocok.' : 'Belum ada harga sampah yang ditambahkan.'}
                   </TableCell>
                 </TableRow>
               )}
@@ -387,5 +413,3 @@ const WastePriceTab: FC<WastePriceTabProps> = ({ wastePrices, onAddWastePrice, o
 };
 
 export default WastePriceTab;
-
-    
