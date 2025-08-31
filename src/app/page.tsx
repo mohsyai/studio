@@ -13,22 +13,20 @@ const initialActivities: Activity[] = [
   {
     id: '1',
     date: new Date('2023-10-15T09:00:00'),
-    description: 'Menyelenggarakan acara penanaman 100 pohon di Taman Kota bersama komunitas lokal dan 50 sukarelawan.',
+    title: 'Menyelenggarakan acara penanaman 100 pohon di Taman Kota bersama komunitas lokal dan 50 sukarelawan.',
     location: 'Taman Kota',
     peopleInvolved: 50,
     treesPlanted: 100,
-    wasteCollected: 0,
     motivatorName: 'Budi Santoso',
     createdAt: new Date('2023-10-15T09:00:00'),
   },
   {
     id: '2',
     date: new Date('2023-11-22T14:00:00'),
-    description: 'Workshop pengelolaan sampah organik untuk warga RW 05. Dihadiri oleh 35 warga.',
+    title: 'Workshop pengelolaan sampah organik untuk warga RW 05. Dihadiri oleh 35 warga.',
     location: 'Balai Warga RW 05',
     peopleInvolved: 35,
     treesPlanted: 0,
-    wasteCollected: 50,
     motivatorName: 'Siti Aminah',
     createdAt: new Date('2023-11-22T14:00:00'),
   },
@@ -123,8 +121,8 @@ export default function Home() {
       totalTrees: activities.reduce((sum, act) => sum + act.treesPlanted, 0),
       totalPeople: activities.reduce((sum, act) => sum + act.peopleInvolved, 0),
       totalActivities: activities.length,
-      awarenessEvents: activities.filter(act => act.description.toLowerCase().includes('workshop') || act.description.toLowerCase().includes('sosialisasi')).length,
-      totalWaste: activities.reduce((sum, act) => sum + act.wasteCollected, 0),
+      awarenessEvents: activities.filter(act => act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi')).length,
+      totalWaste: 0, // activities.reduce((sum, act) => sum + act.wasteCollected, 0),
     };
   }, [activities]);
 
@@ -133,9 +131,9 @@ export default function Home() {
       const current = activities.reduce((sum, act) => {
         if (goal.metric === 'treesPlanted') return sum + act.treesPlanted;
         if (goal.metric === 'peopleInvolved') return sum + act.peopleInvolved;
-        if (goal.metric === 'wasteCollected') return sum + act.wasteCollected;
+        if (goal.metric === 'wasteCollected') return sum; // + act.wasteCollected;
         if (goal.metric === 'eventsOrganized') {
-           if (act.description.toLowerCase().includes('workshop') || act.description.toLowerCase().includes('sosialisasi') || act.description.toLowerCase().includes('acara')) {
+           if (act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi') || act.title.toLowerCase().includes('acara')) {
                return sum + 1;
            }
         }

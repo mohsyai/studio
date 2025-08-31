@@ -7,34 +7,31 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import Image from 'next/image';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, MapPin, PlusCircle, Trash2, Users, Trees, Trash, User } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { MapPin, PlusCircle, Trash2, Users, Trees, User, Upload } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt'>) => void;
+  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl'> & { photoUrl?: string }) => void;
   onDeleteActivity: (id: string) => void;
 }
 
 const activitySchema = z.object({
-  date: z.date({ required_error: "Tanggal wajib diisi." }),
-  description: z.string().min(10, "Deskripsi minimal 10 karakter."),
+  date: z.date(),
+  title: z.string().min(10, "Judul minimal 10 karakter."),
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.coerce.number().min(0, "Jumlah orang tidak boleh negatif.").default(0),
   treesPlanted: z.coerce.number().min(0, "Jumlah pohon tidak boleh negatif.").default(0),
-  wasteCollected: z.coerce.number().min(0, "Jumlah sampah tidak boleh negatif.").default(0),
+  photo: z.instanceof(File).optional(),
 });
 
 type ActivityFormData = z.infer<typeof activitySchema>;
@@ -45,22 +42,40 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     resolver: zodResolver(activitySchema),
     defaultValues: {
       date: new Date(),
-      description: '',
+      title: '',
       location: '',
       motivatorName: '',
       peopleInvolved: 0,
       treesPlanted: 0,
-      wasteCollected: 0,
     }
   });
 
   const onSubmit: SubmitHandler<ActivityFormData> = (data) => {
-    onAddActivity(data);
+    const { photo, ...activityData } = data;
+
+    if (photo) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        onAddActivity({ ...activityData, photoUrl: reader.result as string });
+      };
+      reader.readAsDataURL(photo);
+    } else {
+      onAddActivity(activityData);
+    }
+    
     toast({
       title: "Sukses!",
       description: "Aktivitas baru berhasil ditambahkan.",
     });
-    form.reset();
+    form.reset({
+      date: new Date(),
+      title: '',
+      location: '',
+      motivatorName: '',
+      peopleInvolved: 0,
+      treesPlanted: 0,
+      photo: undefined,
+    });
   };
 
   return (
@@ -76,12 +91,12 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField
                   control={form.control}
-                  name="description"
+                  name="title"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Deskripsi Aktivitas</FormLabel>
+                      <FormLabel>Judul Kegiatan</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Contoh: Penanaman 100 pohon di..." {...field} />
+                        <Input placeholder="Contoh: Penanaman 100 pohon" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -104,43 +119,34 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                     </FormItem>
                   )}
                 />
-
+                
                 <FormField
                   control={form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Tanggal Aktivitas</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                            >
-                              {field.value ? (
-                                format(field.value, "d MMMM yyyy", { locale: id })
-                              ) : (
-                                <span>Pilih tanggal</span>
-                              )}
-                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                            initialFocus
+                  name="photo"
+                  render={({ field: { onChange, value, ...rest } }) => (
+                    <FormItem>
+                      <FormLabel>Upload Foto</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            type="file"
+                            className="pl-9"
+                            accept="image/*"
+                            onChange={(e) => {
+                              if (e.target.files) {
+                                onChange(e.target.files[0]);
+                              }
+                            }}
+                            {...rest}
                           />
-                        </PopoverContent>
-                      </Popover>
+                        </div>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+
 
                 <FormField
                   control={form.control}
@@ -193,23 +199,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                     )}
                   />
                 </div>
-                
-                <FormField
-                    control={form.control}
-                    name="wasteCollected"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Sampah Terkumpul (kg)</FormLabel>
-                        <FormControl>
-                         <div className="relative">
-                            <Trash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input type="number" placeholder="Dalam kg" className="pl-9" {...field} />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
 
                 <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
                   <PlusCircle className="mr-2 h-4 w-4" /> Tambah Aktivitas
@@ -231,26 +220,38 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
               <TableHeader>
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
-                  <TableHead>Deskripsi</TableHead>
+                  <TableHead>Judul</TableHead>
                   <TableHead>Motivator</TableHead>
-                  <TableHead>Lokasi</TableHead>
+                  <TableHead>Foto</TableHead>
                   <TableHead className="text-center">Orang</TableHead>
                   <TableHead className="text-center">Pohon</TableHead>
-                  <TableHead className="text-center">Sampah (kg)</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {activities.length > 0 ? (
-                  activities.sort((a,b) => b.date.getTime() - a.date.getTime()).map((activity) => (
+                  activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()).map((activity) => (
                     <TableRow key={activity.id}>
-                      <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy')}</TableCell>
-                      <TableCell className="max-w-[250px] truncate">{activity.description}</TableCell>
+                      <TableCell className="font-medium whitespace-nowrap">{format(activity.date, 'd MMM yyyy, HH:mm')}</TableCell>
+                      <TableCell className="max-w-[250px] truncate font-semibold">{activity.title}</TableCell>
                       <TableCell>{activity.motivatorName}</TableCell>
-                      <TableCell>{activity.location}</TableCell>
+                      <TableCell>
+                        {activity.photoUrl ? (
+                          <Image
+                            src={activity.photoUrl}
+                            alt={activity.title}
+                            width={64}
+                            height={64}
+                            className="rounded-md object-cover h-16 w-16"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
+                            No Image
+                          </div>
+                        )}
+                      </TableCell>
                       <TableCell className="text-center">{activity.peopleInvolved}</TableCell>
                       <TableCell className="text-center">{activity.treesPlanted}</TableCell>
-                      <TableCell className="text-center">{activity.wasteCollected}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => onDeleteActivity(activity.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
@@ -260,7 +261,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>

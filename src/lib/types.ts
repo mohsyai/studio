@@ -1,11 +1,11 @@
 export type Activity = {
   id: string;
   date: Date;
-  description: string;
+  title: string;
   location: string;
   peopleInvolved: number;
   treesPlanted: number;
-  wasteCollected: number;
+  photoUrl?: string;
   motivatorName: string;
   createdAt: Date;
 };
