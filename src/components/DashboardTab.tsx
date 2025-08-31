@@ -2,10 +2,10 @@
 "use client"
 
 import type { FC } from 'react';
-import type { Kpi, Goal, ChartData, Activity, Weighing } from '@/lib/types';
+import type { Kpi, Goal, ChartData, Activity, Weighing, User } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User, Users2, Clock, FileDown, Loader2, Scale, Building, History } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 import { Avatar, AvatarFallback } from './ui/avatar';
@@ -17,7 +17,7 @@ interface DashboardTabProps {
   kpis: Kpi;
   goals: Goal[];
   chartData: ChartData[];
-  isAdmin: boolean;
+  currentUser: User;
   activities: Activity[];
   weighings: Weighing[];
   onDownloadPdf: () => void;
@@ -37,7 +37,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, activities, weighings, onDownloadPdf, isDownloading }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUser, activities, weighings, onDownloadPdf, isDownloading }) => {
   const router = useRouter();
   const recentActivities = activities
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
@@ -47,19 +47,26 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
     .sort((a,b) => b.date.getTime() - a.date.getTime())
     .slice(0, 5);
 
+  const isAdmin = currentUser?.role === 'admin';
+  const isManager = currentUser?.role === 'manager';
+  const isMotivator = currentUser?.role === 'motivator';
+
   return (
     <div className="space-y-6">
-      <div className={`grid gap-4 md:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-        {isAdmin && (
+      <div className={`grid gap-4 md:grid-cols-2 ${isAdmin || isManager ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        {(isAdmin || isManager) && (
             <>
                 <KpiCard title="Total Pengguna Aktif" value={kpis.totalMotivators} icon={<Users2 className="h-4 w-4 text-muted-foreground" />} description="Motivator & Manager terdaftar" />
                 <KpiCard title="Total Kegiatan" value={kpis.totalAllActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah semua kegiatan pengguna" />
             </>
         )}
         <KpiCard title="Orang Terlibat" value={kpis.totalPeople} icon={<Users className="h-4 w-4 text-muted-foreground" />} description="Total partisipasi dalam kegiatan" />
-        <KpiCard title="Kegiatan Saya" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang saya laksanakan" />
-        {!isAdmin && (
-           <KpiCard title="Penimbangan" value={kpis.totalWeighings} icon={<Scale className="h-4 w-4 text-muted-foreground" />} description="Jumlah penimbangan telah dilaksanakan" />
+        
+        {isMotivator && (
+            <>
+                <KpiCard title="Kegiatan Saya" value={kpis.totalActivities} icon={<ActivityIcon className="h-4 w-4 text-muted-foreground" />} description="Jumlah kegiatan yang saya laksanakan" />
+                <KpiCard title="Penimbangan" value={kpis.totalWeighings} icon={<Scale className="h-4 w-4 text-muted-foreground" />} description="Jumlah penimbangan telah dilaksanakan" />
+            </>
         )}
       </div>
 
@@ -80,7 +87,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
                   <p className="font-semibold">{goal.namaKegiatan}</p>
                   <p className="text-sm text-muted-foreground">{goal.tugas}</p>
                    <div className="flex items-center text-xs text-muted-foreground mt-1">
-                        <User className="w-3 h-3 mr-1" />
+                        <UserIcon className="w-3 h-3 mr-1" />
                         <span>Kordinator: {goal.kordinator}</span>
                     </div>
                    <div className="flex items-center text-xs text-muted-foreground mt-1">
@@ -123,7 +130,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
         </Card>
       </div>
 
-       {isAdmin && (
+       {(isAdmin || isManager) && (
         <div className="grid gap-6 md:grid-cols-2">
             <Card>
             <CardHeader className="flex flex-row items-center justify-between">
@@ -151,7 +158,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
                             {activity.title}
                         </p>
                         <p className="text-sm text-muted-foreground flex items-center">
-                            <User className="w-3 h-3 mr-1.5" /> {activity.motivatorName}
+                            <UserIcon className="w-3 h-3 mr-1.5" /> {activity.motivatorName}
                             <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(activity.createdAt, { locale: id, addSuffix: true })}
                         </p>
                         </div>
@@ -189,7 +196,7 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, isAdmin, 
                                 Penimbangan di <span className="font-semibold">{weighing.bsuName}</span>
                             </p>
                             <p className="text-sm text-muted-foreground flex items-center">
-                                <User className="w-3 h-3 mr-1.5" /> {weighing.motivatorName}
+                                <UserIcon className="w-3 h-3 mr-1.5" /> {weighing.motivatorName}
                                 <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(weighing.date, { locale: id, addSuffix: true })}
                             </p>
                             </div>

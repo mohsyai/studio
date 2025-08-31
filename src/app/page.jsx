@@ -383,20 +383,26 @@ export default function Home() {
     }
   };
 
+  const isAdmin = currentUser?.role === 'admin';
+  const isManager = currentUser?.role === 'manager';
+  const isMotivator = currentUser?.role === 'motivator';
 
   const kpis = useMemo(() => {
     if (!currentUser) return {};
     const totalMotivators = allUsers.filter(u => u.role === 'motivator' || u.role === 'manager').length;
-    const activitiesForUser = currentUser.role === 'admin' ? activities : activities.filter(act => act.motivatorName === currentUser.username);
-    const weighingsForUser = currentUser.role === 'admin' ? weighings : weighings.filter(w => w.motivatorName === currentUser.username);
+    
+    // Admin and Manager see all activities, Motivator sees only their own.
+    const activitiesForKpi = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+    const weighingsForKpi = (isAdmin || isManager) ? weighings : weighings.filter(w => w.motivatorName === currentUser.username);
+
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
-      totalActivities: activitiesForUser.length,
+      totalActivities: activitiesForKpi.length,
       totalMotivators: totalMotivators,
       totalAllActivities: activities.length,
-      totalWeighings: weighingsForUser.length,
+      totalWeighings: weighingsForKpi.length,
     };
-  }, [activities, allUsers, currentUser, weighings]);
+  }, [activities, allUsers, currentUser, weighings, isAdmin, isManager]);
 
  const chartData = useMemo(() => {
     const dataByMonth = {};
@@ -418,10 +424,14 @@ export default function Home() {
     return null; // or a loading spinner
   }
   
-  const isAdmin = currentUser?.role === 'admin';
-  const isManagerOrMotivator = currentUser?.role === 'manager' || currentUser?.role === 'motivator';
+  const filteredActivities = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
 
-  const filteredActivities = isAdmin ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+  const getTabListClassName = () => {
+    let cols = 2; // default for motivator
+    if (isAdmin) cols = 4;
+    if (isManager) cols = 4;
+    return `grid w-full mb-6 sm:w-auto grid-cols-${cols}`;
+  }
 
 
   return (
@@ -447,15 +457,21 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs defaultValue="dashboard" className="w-full">
-           <TabsList className={`grid w-full mb-6 sm:w-auto ${isAdmin ? 'grid-cols-4' : 'grid-cols-4'}`}>
+           <TabsList className={getTabListClassName()}>
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
-            <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
-            {isManagerOrMotivator && (
+            
+            {(isMotivator || isAdmin) && (
+              <TabsTrigger value="log"><ClipboardList className="mr-2" />Aktivitas</TabsTrigger>
+            )}
+
+            {isMotivator && (
                <TabsTrigger value="weighing"><Scale className="mr-2" />Penimbangan</TabsTrigger>
             )}
-            {isAdmin && (
+            
+            {(isManager || isAdmin) && (
                 <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
             )}
+            
             <TabsTrigger value="waste-price"><WasteIcon className="mr-2" />Harga Sampah</TabsTrigger>
           </TabsList>
 
@@ -464,23 +480,25 @@ export default function Home() {
                 kpis={kpis} 
                 goals={goals} 
                 chartData={chartData} 
-                isAdmin={isAdmin} 
+                currentUser={currentUser}
                 activities={activities}
                 weighings={weighings}
                 onDownloadPdf={handleDownloadPdf}
                 isDownloading={isDownloading}
             />
           </TabsContent>
-          <TabsContent value="log">
-            <ActivityLogTab 
-              activities={filteredActivities}
-              onAddActivity={handleAddActivity} 
-              onUpdateActivity={handleUpdateActivity}
-              onDeleteActivity={handleDeleteActivity}
-              currentUser={currentUser}
-            />
-          </TabsContent>
-           {isManagerOrMotivator && (
+          {(isMotivator || isAdmin) && (
+            <TabsContent value="log">
+              <ActivityLogTab 
+                activities={filteredActivities}
+                onAddActivity={handleAddActivity} 
+                onUpdateActivity={handleUpdateActivity}
+                onDeleteActivity={handleDeleteActivity}
+                currentUser={currentUser}
+              />
+            </TabsContent>
+          )}
+           {isMotivator && (
             <TabsContent value="weighing">
                 <WeighingTab
                   weighings={weighings.filter(w => w.motivatorName === currentUser.username)}
@@ -489,7 +507,7 @@ export default function Home() {
                 />
             </TabsContent>
            )}
-          {isAdmin && (
+          {(isManager || isAdmin) && (
             <TabsContent value="goals">
                 <GoalsTab 
                   goals={goals} 
