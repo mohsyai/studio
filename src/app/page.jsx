@@ -50,13 +50,15 @@ const initialGoals = [
     tugas: 'Koordinasi acara penanaman pohon',
     namaKegiatan: 'Tanam 500 Pohon Kuartal Ini',
     deadline: new Date(new Date().getFullYear(), Math.floor(new Date().getMonth() / 3) * 3 + 3, 0),
+    isRead: false,
   },
   {
     id: '2',
     kordinator: 'Joko',
     tugas: 'Lakukan sosialisasi ke warga',
     namaKegiatan: 'Jangkau 200 Anggota Komunitas',
-    deadline: new Date(new Date().getFullYear(), 11, 31)
+    deadline: new Date(new Date().getFullYear(), 11, 31),
+    isRead: true,
   }
 ];
 
@@ -201,11 +203,16 @@ export default function Home() {
   };
 
   const handleAddGoal = (goal) => {
-    setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID() }]);
+    setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID(), isRead: false }]);
   };
   
   const handleUpdateGoal = (updatedGoal) => {
     setGoals(prev => prev.map(g => g.id === updatedGoal.id ? updatedGoal : g));
+  };
+
+  const handleMarkGoalAsRead = (goalId) => {
+    setGoals(prev => prev.map(g => g.id === goalId ? { ...g, isRead: true } : g));
+    toast({ title: 'Tugas telah ditandai sebagai dibaca.'});
   };
 
   const handleDeleteGoal = (id) => {
@@ -489,6 +496,7 @@ export default function Home() {
                 weighings={weighings}
                 onDownloadPdf={handleDownloadPdf}
                 isDownloading={isDownloading}
+                onMarkGoalAsRead={handleMarkGoalAsRead}
             />
           </TabsContent>
           {(isMotivator || isAdmin) && (

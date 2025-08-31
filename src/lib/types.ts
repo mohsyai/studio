@@ -17,6 +17,7 @@ export type Goal = {
   tugas: string; // "Tugas" (Task)
   namaKegiatan: string; // "Nama Kegiatan" (Activity Name)
   deadline: Date;
+  isRead: boolean;
 };
 
 export type Kpi = {

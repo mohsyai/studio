@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import type { Kpi, Goal, ChartData, Activity, Weighing, User } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History, Mail, Check } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 import { Avatar, AvatarFallback } from './ui/avatar';
@@ -22,6 +22,7 @@ interface DashboardTabProps {
   weighings: Weighing[];
   onDownloadPdf: () => void;
   isDownloading: boolean;
+  onMarkGoalAsRead: (goalId: string) => void;
 }
 
 const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode; description: string }> = ({ title, value, icon, description }) => (
@@ -37,7 +38,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUser, activities, weighings, onDownloadPdf, isDownloading }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUser, activities, weighings, onDownloadPdf, isDownloading, onMarkGoalAsRead }) => {
   const router = useRouter();
   const recentActivities = activities
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
@@ -50,6 +51,10 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
   const isAdmin = currentUser?.role === 'admin';
   const isManager = currentUser?.role === 'manager';
   const isMotivator = currentUser?.role === 'motivator';
+  
+  const goalsForDisplay = isMotivator 
+    ? goals 
+    : goals.sort((a, b) => a.deadline.getTime() - b.deadline.getTime()).slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -74,15 +79,17 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle>Daftar Tugas Mendatang</CardTitle>
-            <CardDescription>Tugas yang perlu segera diselesaikan.</CardDescription>
+            <CardDescription>
+                {isMotivator ? "Tugas baru untuk Anda kerjakan." : "Tugas yang perlu segera diselesaikan."}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {goals.length > 0 ? goals
-              .sort((a,b) => a.deadline.getTime() - b.deadline.getTime())
-              .slice(0, 5) // Show top 5 upcoming
+            {goalsForDisplay.length > 0 ? goalsForDisplay
               .map(goal => (
               <div key={goal.id} className="flex items-start space-x-3">
-                <ListChecks className="w-5 h-5 mt-1 text-primary"/>
+                <div className="flex-shrink-0">
+                  {goal.isRead ? <Check className="w-5 h-5 mt-1 text-green-500"/> : <Mail className="w-5 h-5 mt-1 text-primary"/>}
+                </div>
                 <div className="flex-1">
                   <p className="font-semibold">{goal.namaKegiatan}</p>
                   <p className="text-sm text-muted-foreground">{goal.tugas}</p>
@@ -96,9 +103,14 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
                         <span className="mx-1">·</span>
                         <span>{formatDistanceToNow(goal.deadline, { locale: id, addSuffix: true })}</span>
                     </div>
+                    {isMotivator && !goal.isRead && (
+                        <Button size="sm" variant="outline" className="mt-2" onClick={() => onMarkGoalAsRead(goal.id)}>
+                            <Check className="mr-2 h-4 w-4" /> Tandai Sudah Dibaca
+                        </Button>
+                    )}
                 </div>
               </div>
-            )) : <p className="text-sm text-muted-foreground text-center py-4">Belum ada tugas yang ditetapkan. Tetapkan tugas di tab 'Tugas'!</p>}
+            )) : <p className="text-sm text-muted-foreground text-center py-4">Belum ada tugas yang ditetapkan.</p>}
           </CardContent>
         </Card>
 

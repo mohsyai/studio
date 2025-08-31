@@ -16,15 +16,16 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, PlusCircle, Trash2, Pencil, User } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Pencil, User, Hourglass, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from './ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Badge } from './ui/badge';
 
 interface GoalsTabProps {
   goals: Goal[];
-  onAddGoal: (goal: Omit<Goal, 'id'>) => void;
+  onAddGoal: (goal: Omit<Goal, 'id' | 'isRead'>) => void;
   onUpdateGoal: (goal: Goal) => void;
   onDeleteGoal: (id: string) => void;
   currentUser: CurrentUserType;
@@ -98,7 +99,6 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
   const onEditSubmit: SubmitHandler<GoalFormData> = (data) => {
     if (!editingGoal) return;
     
-    // Ensure kordinator isn't accidentally changed during edit
     const updatedData = { ...editingGoal, ...data, kordinator: editingGoal.kordinator };
 
     onUpdateGoal(updatedData);
@@ -211,6 +211,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
                   <TableHead>Nama Kegiatan</TableHead>
                   <TableHead>Tugas</TableHead>
                   <TableHead>Batas Waktu</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -222,6 +223,19 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
                       <TableCell className="font-medium">{goal.namaKegiatan}</TableCell>
                       <TableCell className="max-w-[300px] truncate">{goal.tugas}</TableCell>
                       <TableCell className="whitespace-nowrap">{format(goal.deadline, 'd MMM yyyy')}</TableCell>
+                      <TableCell>
+                        {goal.isRead ? (
+                            <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200">
+                                <Check className="mr-1 h-3 w-3" />
+                                Telah Dibaca
+                            </Badge>
+                        ) : (
+                            <Badge variant="outline" className="text-amber-800 border-amber-200 bg-amber-50">
+                               <Hourglass className="mr-1 h-3 w-3" />
+                                Menunggu Dibaca
+                            </Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(goal)}>
                           <Pencil className="h-4 w-4" />
@@ -234,7 +248,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onUpdateGoal, onDeleteG
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                       Belum ada tugas yang ditetapkan.
                     </TableCell>
                   </TableRow>
