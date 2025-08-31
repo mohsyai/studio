@@ -12,9 +12,8 @@ export type Activity = {
 
 export type Goal = {
   id: string;
-  title: string;
-  metric: 'treesPlanted' | 'peopleInvolved' | 'eventsOrganized' | 'wasteCollected';
-  target: number;
+  tugas: string; // "Tugas" (Task)
+  namaKegiatan: string; // "Nama Kegiatan" (Activity Name)
   deadline: Date;
 };
 

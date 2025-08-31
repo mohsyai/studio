@@ -14,11 +14,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CalendarIcon, Target, PlusCircle, Trash2, Trophy } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
+import { Textarea } from './ui/textarea';
 
 
 interface GoalsTabProps {
@@ -28,28 +28,20 @@ interface GoalsTabProps {
 }
 
 const goalSchema = z.object({
-  title: z.string().min(5, "Judul minimal 5 karakter."),
-  metric: z.enum(['treesPlanted', 'peopleInvolved', 'eventsOrganized', 'wasteCollected'], { required_error: "Metrik wajib dipilih." }),
-  target: z.coerce.number().min(1, "Target minimal 1."),
+  tugas: z.string().min(5, "Tugas minimal 5 karakter."),
+  namaKegiatan: z.string().min(5, "Nama kegiatan minimal 5 karakter."),
   deadline: z.date({ required_error: "Batas waktu wajib diisi." }),
 });
 
 type GoalFormData = z.infer<typeof goalSchema>;
-
-const metricLabels = {
-  treesPlanted: 'Pohon Ditanam',
-  peopleInvolved: 'Orang Terlibat',
-  eventsOrganized: 'Acara Diselenggarakan',
-  wasteCollected: 'Sampah Terkumpul (kg)',
-};
 
 const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
   const { toast } = useToast();
   const form = useForm<GoalFormData>({
     resolver: zodResolver(goalSchema),
     defaultValues: {
-      title: '',
-      target: 1,
+      tugas: '',
+      namaKegiatan: '',
       deadline: new Date(),
     }
   });
@@ -58,9 +50,13 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
     onAddGoal(data);
     toast({
       title: "Sukses!",
-      description: "Tujuan baru berhasil ditetapkan.",
+      description: "Tugas baru berhasil ditambahkan.",
     });
-    form.reset();
+    form.reset({
+        tugas: '',
+        namaKegiatan: '',
+        deadline: new Date(),
+    });
   };
 
   return (
@@ -68,67 +64,39 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
       <div className="md:col-span-1">
         <Card>
           <CardHeader>
-            <CardTitle>Tetapkan Tujuan Baru</CardTitle>
-            <CardDescription>Buat tujuan SMART untuk melacak progres Anda.</CardDescription>
+            <CardTitle>Tetapkan Tugas Baru</CardTitle>
+            <CardDescription>Buat tugas baru untuk dikerjakan motivator.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField
                   control={form.control}
-                  name="title"
+                  name="namaKegiatan"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Judul Tujuan</FormLabel>
+                      <FormLabel>Nama Kegiatan</FormLabel>
                       <FormControl>
-                        <Input placeholder="Contoh: Tanam 500 Pohon" {...field} />
+                        <Input placeholder="Contoh: Penanaman Pohon Tahap 1" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="metric"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Metrik</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Pilih metrik" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="treesPlanted">Pohon Ditanam</SelectItem>
-                            <SelectItem value="peopleInvolved">Orang Terlibat</SelectItem>
-                            <SelectItem value="eventsOrganized">Acara</SelectItem>
-                            <SelectItem value="wasteCollected">Sampah (kg)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="target"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Target</FormLabel>
-                        <FormControl>
-                           <div className="relative">
-                            <Trophy className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input type="number" className="pl-9" {...field} />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="tugas"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tugas</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Contoh: Koordinasi dengan komunitas lokal dan siapkan 50 bibit pohon." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <FormField
                   control={form.control}
@@ -168,7 +136,7 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
                 />
 
                 <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Tetapkan Tujuan
+                  <PlusCircle className="mr-2 h-4 w-4" /> Tetapkan Tugas
                 </Button>
               </form>
             </Form>
@@ -178,17 +146,16 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle>Daftar Tujuan</CardTitle>
-            <CardDescription>Semua tujuan yang sedang berjalan.</CardDescription>
+            <CardTitle>Daftar Tugas</CardTitle>
+            <CardDescription>Semua tugas yang sedang berjalan.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="relative w-full overflow-auto border rounded-md">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Tujuan</TableHead>
-                  <TableHead>Metrik</TableHead>
-                  <TableHead className="text-center">Target</TableHead>
+                  <TableHead>Nama Kegiatan</TableHead>
+                  <TableHead>Tugas</TableHead>
                   <TableHead>Batas Waktu</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
@@ -197,9 +164,8 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
                 {goals.length > 0 ? (
                   goals.sort((a,b) => a.deadline.getTime() - b.deadline.getTime()).map((goal) => (
                     <TableRow key={goal.id}>
-                      <TableCell className="font-medium">{goal.title}</TableCell>
-                      <TableCell>{metricLabels[goal.metric]}</TableCell>
-                      <TableCell className="text-center">{goal.target}</TableCell>
+                      <TableCell className="font-medium">{goal.namaKegiatan}</TableCell>
+                      <TableCell className="max-w-[300px] truncate">{goal.tugas}</TableCell>
                       <TableCell className="whitespace-nowrap">{format(goal.deadline, 'd MMM yyyy')}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => onDeleteGoal(goal.id)}>
@@ -210,8 +176,8 @@ const GoalsTab: FC<GoalsTabProps> = ({ goals, onAddGoal, onDeleteGoal }) => {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
-                      Belum ada tujuan yang ditetapkan.
+                    <TableCell colSpan={4} className="h-24 text-center">
+                      Belum ada tugas yang ditetapkan.
                     </TableCell>
                   </TableRow>
                 )}

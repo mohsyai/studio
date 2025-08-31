@@ -1,17 +1,16 @@
 "use client"
 
 import type { FC } from 'react';
-import type { Kpi, GoalProgress, ChartData } from '@/lib/types';
+import type { Kpi, Goal, ChartData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, Weight } from "lucide-react"
-import { format } from "date-fns";
+import { Trees, Users, Activity as ActivityIcon, Trophy, Calendar, Target as TargetIcon, ListChecks } from "lucide-react"
+import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
 
 interface DashboardTabProps {
   kpis: Kpi;
-  goalProgress: GoalProgress[];
+  goals: Goal[];
   chartData: ChartData[];
 }
 
@@ -28,7 +27,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goalProgress, chartData }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData }) => {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -40,29 +39,28 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goalProgress, chartData }) 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Progres Tujuan</CardTitle>
-            <CardDescription>Lacak progres Anda terhadap tujuan yang telah ditetapkan.</CardDescription>
+            <CardTitle>Daftar Tugas Mendatang</CardTitle>
+            <CardDescription>Tugas yang perlu segera diselesaikan.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {goalProgress.length > 0 ? goalProgress.map(goal => (
-              <div key={goal.id} className="space-y-2">
-                <div className="flex justify-between items-baseline">
-                  <p className="font-medium">{goal.title}</p>
-                  <p className="text-sm text-muted-foreground">{goal.current} / {goal.target}</p>
-                </div>
-                <Progress value={goal.progress} aria-label={`Progress for ${goal.title}`} />
-                 <div className="flex justify-between items-center text-xs text-muted-foreground">
-                    <div className="flex items-center">
-                        <TargetIcon className="w-3 h-3 mr-1" />
-                        <span>Target: {goal.target}</span>
-                    </div>
-                    <div className="flex items-center">
+            {goals.length > 0 ? goals
+              .sort((a,b) => a.deadline.getTime() - b.deadline.getTime())
+              .slice(0, 5) // Show top 5 upcoming
+              .map(goal => (
+              <div key={goal.id} className="flex items-start space-x-3">
+                <ListChecks className="w-5 h-5 mt-1 text-primary"/>
+                <div className="flex-1">
+                  <p className="font-semibold">{goal.namaKegiatan}</p>
+                  <p className="text-sm text-muted-foreground">{goal.tugas}</p>
+                   <div className="flex items-center text-xs text-muted-foreground mt-1">
                         <Calendar className="w-3 h-3 mr-1" />
                         <span>Batas Waktu: {format(goal.deadline, "d MMM yyyy", { locale: id })}</span>
+                        <span className="mx-1">·</span>
+                        <span>{formatDistanceToNow(goal.deadline, { locale: id, addSuffix: true })}</span>
                     </div>
-                 </div>
+                </div>
               </div>
-            )) : <p className="text-sm text-muted-foreground text-center py-4">Belum ada tujuan yang ditetapkan. Tetapkan tujuan di tab 'Goals'!</p>}
+            )) : <p className="text-sm text-muted-foreground text-center py-4">Belum ada tugas yang ditetapkan. Tetapkan tugas di tab 'Tugas'!</p>}
           </CardContent>
         </Card>
 

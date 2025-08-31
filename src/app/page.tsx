@@ -35,16 +35,14 @@ const initialActivities: Activity[] = [
 const initialGoals: Goal[] = [
   {
     id: '1',
-    title: 'Tanam 500 Pohon Kuartal Ini',
-    metric: 'treesPlanted',
-    target: 500,
+    tugas: 'Koordinasi acara penanaman pohon',
+    namaKegiatan: 'Tanam 500 Pohon Kuartal Ini',
     deadline: new Date(new Date().getFullYear(), Math.floor(new Date().getMonth() / 3) * 3 + 3, 0),
   },
   {
     id: '2',
-    title: 'Jangkau 200 Anggota Komunitas',
-    metric: 'peopleInvolved',
-    target: 200,
+    tugas: 'Lakukan sosialisasi ke warga',
+    namaKegiatan: 'Jangkau 200 Anggota Komunitas',
     deadline: new Date(new Date().getFullYear(), 11, 31)
   }
 ];
@@ -132,24 +130,6 @@ export default function Home() {
     };
   }, [activities]);
 
-  const goalProgress = useMemo<GoalProgress[]>(() => {
-    return goals.map(goal => {
-      const current = activities.reduce((sum, act) => {
-        if (goal.metric === 'treesPlanted') return sum + act.treesPlanted;
-        if (goal.metric === 'peopleInvolved') return sum + getPeopleCount(act.peopleInvolved);
-        if (goal.metric === 'wasteCollected') return sum; // + act.wasteCollected;
-        if (goal.metric === 'eventsOrganized') {
-           if (act.title.toLowerCase().includes('workshop') || act.title.toLowerCase().includes('sosialisasi') || act.title.toLowerCase().includes('acara')) {
-               return sum + 1;
-           }
-        }
-        return sum;
-      }, 0);
-      const progress = Math.min((current / goal.target) * 100, 100);
-      return { ...goal, current, progress };
-    });
-  }, [activities, goals]);
-
  const chartData = useMemo<ChartData[]>(() => {
     const dataByMonth: { [key: string]: { trees: number, people: number } } = {};
     activities.forEach(act => {
@@ -187,12 +167,12 @@ export default function Home() {
           <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:grid-cols-4">
             <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2" />Dashboard</TabsTrigger>
             <TabsTrigger value="log"><ClipboardList className="mr-2" />Activity Log</TabsTrigger>
-            <TabsTrigger value="goals"><Target className="mr-2" />Goals</TabsTrigger>
+            <TabsTrigger value="goals"><Target className="mr-2" />Tugas</TabsTrigger>
             <TabsTrigger value="ai"><Sparkles className="mr-2" />AI Insights</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard">
-            <DashboardTab kpis={kpis} goalProgress={goalProgress} chartData={chartData} />
+            <DashboardTab kpis={kpis} goals={goals} chartData={chartData} />
           </TabsContent>
           <TabsContent value="log">
             <ActivityLogTab activities={activities} onAddActivity={handleAddActivity} onDeleteActivity={handleDeleteActivity} />
