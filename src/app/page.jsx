@@ -15,6 +15,7 @@ const initialActivities = [
     id: '1',
     date: new Date('2023-10-15T09:00:00'),
     title: 'Menyelenggarakan acara penanaman 100 pohon di Taman Kota bersama komunitas lokal dan 50 sukarelawan.',
+    description: 'Kegiatan ini merupakan bagian dari program "Hijau Kotaku" yang bertujuan untuk meningkatkan area hijau di perkotaan.',
     location: 'Taman Kota',
     peopleInvolved: 'Ahmad, Budi, Chandra, 50 sukarelawan lainnya',
     motivatorName: 'Budi Santoso',
@@ -24,6 +25,7 @@ const initialActivities = [
     id: '2',
     date: new Date('2023-11-22T14:00:00'),
     title: 'Workshop pengelolaan sampah organik untuk warga RW 05. Dihadiri oleh 35 warga.',
+    description: 'Workshop mencakup cara membuat kompos dari sampah rumah tangga dan manfaatnya untuk kebun warga.',
     location: 'Balai Warga RW 05',
     peopleInvolved: 'Warga RW 05 (35 orang)',
     motivatorName: 'Siti Aminah',
@@ -160,6 +162,17 @@ export default function Home() {
   const getPeopleCount = (peopleInvolved) => {
     if (!peopleInvolved) return 0;
     const names = peopleInvolved.split(',').map(name => name.trim()).filter(Boolean);
+    const hasNumber = names.find(name => /\d/.test(name));
+    if (hasNumber) {
+        const total = names.reduce((acc, curr) => {
+            const numMatch = curr.match(/\d+/);
+            if (numMatch) {
+                return acc + parseInt(numMatch[0], 10);
+            }
+            return acc + 1;
+        }, 0);
+        return total;
+    }
     return names.length;
   };
 
@@ -195,7 +208,7 @@ export default function Home() {
       <header className="sticky top-0 z-40 w-full border-b bg-card">
         <div className="container flex items-center h-16 max-w-7xl">
           <Image
-            src="/maleo-logo.png"
+            src="/maleo-logo-2.png"
             alt="Maleo Logo"
             width={500}
             height={133}
