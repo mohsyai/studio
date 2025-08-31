@@ -465,6 +465,12 @@ export default function Home() {
                 </Button>
                </>
             )}
+             {isMotivator && (
+                <Button variant="outline" size="sm" onClick={() => router.push('/motivator/customers')}>
+                    <UsersIcon className="mr-0 sm:mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">Kelola Nasabah</span>
+                </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="mr-0 sm:mr-2 h-4 w-4" /> 
                 <span className="hidden sm:inline">Keluar</span>
@@ -552,4 +558,3 @@ export default function Home() {
   );
 }
 
-    
