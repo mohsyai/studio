@@ -414,6 +414,29 @@ export default function Home() {
     };
   }, [activities, allUsers, currentUser, weighings, isAdmin, isManager]);
 
+  const motivatorRanking = useMemo(() => {
+    if (isAdmin || isManager) {
+      const activitiesByMotivator = activities.reduce((acc, activity) => {
+        const name = activity.motivatorName;
+        if (!acc[name]) {
+          acc[name] = 0;
+        }
+        acc[name]++;
+        return acc;
+      }, {});
+
+      return Object.entries(activitiesByMotivator)
+        .map(([name, count]) => ({
+          name,
+          activityCount: count,
+          points: count, // 1 activity = 1 point
+        }))
+        .sort((a, b) => b.points - a.points);
+    }
+    return [];
+  }, [activities, isAdmin, isManager]);
+
+
  const chartData = useMemo(() => {
     const dataByMonth = {};
     activities.forEach(act => {
@@ -509,6 +532,7 @@ export default function Home() {
                 currentUser={currentUser}
                 activities={activities}
                 weighings={weighings}
+                motivatorRanking={motivatorRanking}
                 onDownloadPdf={handleDownloadPdf}
                 isDownloading={isDownloading}
                 onMarkGoalAsRead={handleMarkGoalAsRead}

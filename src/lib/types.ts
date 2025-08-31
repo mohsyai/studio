@@ -84,3 +84,9 @@ export type ManagementUser = {
   phone: string;
   address: string;
 };
+
+export type MotivatorRank = {
+  name: string;
+  activityCount: number;
+  points: number;
+};

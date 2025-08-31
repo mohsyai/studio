@@ -2,13 +2,13 @@
 "use client"
 
 import type { FC } from 'react';
-import type { Kpi, Goal, ChartData, Activity, Weighing, User } from '@/lib/types';
+import type { Kpi, Goal, ChartData, Activity, Weighing, User, MotivatorRank } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History, Mail, Check, Award } from "lucide-react"
+import { Users, Activity as ActivityIcon, Calendar, ListChecks, User as UserIcon, Users2, Clock, FileDown, Loader2, Scale, Building, History, Mail, Check, Award, Trophy } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns";
 import { id } from 'date-fns/locale';
-import { Avatar, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { useRouter } from 'next/navigation';
 
@@ -20,6 +20,7 @@ interface DashboardTabProps {
   currentUser: User;
   activities: Activity[];
   weighings: Weighing[];
+  motivatorRanking: MotivatorRank[];
   onDownloadPdf: () => void;
   isDownloading: boolean;
   onMarkGoalAsRead: (goalId: string) => void;
@@ -38,7 +39,7 @@ const KpiCard: FC<{ title: string; value: string | number; icon: React.ReactNode
   </Card>
 );
 
-const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUser, activities, weighings, onDownloadPdf, isDownloading, onMarkGoalAsRead }) => {
+const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUser, activities, weighings, motivatorRanking, onDownloadPdf, isDownloading, onMarkGoalAsRead }) => {
   const router = useRouter();
   const recentActivities = activities
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
@@ -55,6 +56,8 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
   const goalsForDisplay = isMotivator 
     ? goals 
     : goals.sort((a, b) => a.deadline.getTime() - b.deadline.getTime()).slice(0, 5);
+    
+  const topMotivators = motivatorRanking.slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -144,82 +147,109 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
       </div>
 
        {(isAdmin || isManager) && (
-        <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                <CardTitle>Aktivitas Terbaru</CardTitle>
-                <CardDescription>
-                    5 aktivitas terakhir yang dikirim oleh pengguna.
-                </CardDescription>
-                </div>
-                <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
-                    {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-                    Unduh Laporan
-                </Button>
+        <div className="grid gap-6 md:grid-cols-3">
+            <Card className="md:col-span-1">
+            <CardHeader>
+                <CardTitle>Peringkat Motivator Teratas</CardTitle>
+                <CardDescription>Berdasarkan jumlah aktivitas yang dicatat.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="space-y-4">
-                {recentActivities.length > 0 ? (
-                    recentActivities.map((activity) => (
-                    <div key={activity.id} className="flex items-center gap-4">
+                 <div className="space-y-4">
+                {topMotivators.length > 0 ? (
+                    topMotivators.map((motivator, index) => (
+                    <div key={index} className="flex items-center gap-4">
                         <Avatar className="hidden h-9 w-9 sm:flex">
-                            <AvatarFallback>{activity.motivatorName.charAt(0).toUpperCase()}</AvatarFallback>
+                           <AvatarFallback>{index + 1}</AvatarFallback>
                         </Avatar>
                         <div className="grid gap-1">
-                        <p className="text-sm font-medium leading-none truncate max-w-xs md:max-w-md lg:max-w-lg">
-                            {activity.title}
+                        <p className="text-sm font-medium leading-none">
+                            {motivator.name}
                         </p>
                         <p className="text-sm text-muted-foreground flex items-center">
-                            <UserIcon className="w-3 h-3 mr-1.5" /> {activity.motivatorName}
-                            <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(activity.createdAt, { locale: id, addSuffix: true })}
+                            {motivator.points} Poin ({motivator.activityCount} Aktivitas)
                         </p>
                         </div>
+                        {index === 0 && <Trophy className="w-5 h-5 ml-auto text-amber-400" />}
                     </div>
                     ))
                 ) : (
                     <p className="text-sm text-muted-foreground text-center py-4">
-                    Belum ada aktivitas yang dikirim.
+                    Belum ada data aktivitas motivator.
                     </p>
                 )}
                 </div>
             </CardContent>
             </Card>
-             <Card>
+
+             <Card className="md:col-span-2">
                 <CardHeader className="flex flex-row items-center justify-between">
                     <div>
-                        <CardTitle>Riwayat Penimbangan Terbaru</CardTitle>
-                        <CardDescription>5 penimbangan terakhir oleh pengguna.</CardDescription>
+                        <CardTitle>Aktivitas & Penimbangan Terbaru</CardTitle>
+                        <CardDescription>Aktivitas dan penimbangan terakhir oleh pengguna.</CardDescription>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => router.push('/admin/weighings')}>
-                        <History className="mr-2 h-4 w-4" />
-                        Lihat Semua
+                     <Button variant="outline" size="sm" onClick={onDownloadPdf} disabled={isDownloading}>
+                        {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                        Unduh Laporan Aktivitas
                     </Button>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="grid gap-6 md:grid-cols-2">
                     <div className="space-y-4">
-                    {recentWeighings.length > 0 ? (
-                        recentWeighings.map((weighing) => (
-                        <div key={weighing.id} className="flex items-center gap-4">
-                           <Avatar className="hidden h-9 w-9 sm:flex">
+                         <h3 className="text-sm font-medium text-muted-foreground">Aktivitas</h3>
+                        {recentActivities.length > 0 ? (
+                            recentActivities.map((activity) => (
+                            <div key={activity.id} className="flex items-center gap-4">
+                                <Avatar className="hidden h-9 w-9 sm:flex">
+                                    <AvatarImage src={activity.photoUrls?.[0]} />
+                                    <AvatarFallback><ActivityIcon className="w-4 h-4" /></AvatarFallback>
+                                </Avatar>
+                                <div className="grid gap-1">
+                                <p className="text-sm font-medium leading-none truncate max-w-[150px] sm:max-w-xs">
+                                    {activity.title}
+                                </p>
+                                <p className="text-sm text-muted-foreground flex items-center">
+                                    <UserIcon className="w-3 h-3 mr-1.5" /> {activity.motivatorName}
+                                    <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(activity.createdAt, { locale: id, addSuffix: true })}
+                                </p>
+                                </div>
+                            </div>
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">
+                            Belum ada aktivitas.
+                            </p>
+                        )}
+                    </div>
+                    <div className="space-y-4">
+                        <div className="flex justify-between items-center">
+                         <h3 className="text-sm font-medium text-muted-foreground">Penimbangan</h3>
+                          <Button variant="outline" size="sm" onClick={() => router.push('/admin/weighings')}>
+                            <History className="mr-2 h-4 w-4" />
+                            Lihat Semua
+                          </Button>
+                        </div>
+                        {recentWeighings.length > 0 ? (
+                            recentWeighings.map((weighing) => (
+                            <div key={weighing.id} className="flex items-center gap-4">
+                            <Avatar className="hidden h-9 w-9 sm:flex">
+                                <AvatarImage src={weighing.photoUrls?.[0]} />
                                 <AvatarFallback><Building className="w-4 h-4" /></AvatarFallback>
                             </Avatar>
-                            <div className="grid gap-1">
-                            <p className="text-sm font-medium leading-none truncate max-w-xs md:max-w-md lg:max-w-lg">
-                                Penimbangan di <span className="font-semibold">{weighing.bsuName}</span>
-                            </p>
-                            <p className="text-sm text-muted-foreground flex items-center">
-                                <UserIcon className="w-3 h-3 mr-1.5" /> {weighing.motivatorName}
-                                <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(weighing.date, { locale: id, addSuffix: true })}
-                            </p>
+                                <div className="grid gap-1">
+                                <p className="text-sm font-medium leading-none truncate max-w-[150px] sm:max-w-xs">
+                                    Penimbangan di <span className="font-semibold">{weighing.bsuName}</span>
+                                </p>
+                                <p className="text-sm text-muted-foreground flex items-center">
+                                    <UserIcon className="w-3 h-3 mr-1.5" /> {weighing.motivatorName}
+                                    <Clock className="w-3 h-3 ml-3 mr-1.5" /> {formatDistanceToNow(weighing.date, { locale: id, addSuffix: true })}
+                                </p>
+                                </div>
                             </div>
-                        </div>
-                        ))
-                    ) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">
-                        Belum ada data penimbangan.
-                        </p>
-                    )}
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">
+                            Belum ada data penimbangan.
+                            </p>
+                        )}
                     </div>
                 </CardContent>
             </Card>
