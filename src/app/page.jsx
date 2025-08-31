@@ -19,6 +19,7 @@ const initialActivities = [
     peopleInvolved: 'Ahmad, Budi, Chandra, 50 sukarelawan lainnya',
     motivatorName: 'Budi Santoso',
     createdAt: new Date('2023-10-15T09:00:00'),
+    photoUrls: [],
   },
   {
     id: '2',
@@ -29,6 +30,7 @@ const initialActivities = [
     peopleInvolved: 'Warga RW 05 (35 orang)',
     motivatorName: 'Siti Aminah',
     createdAt: new Date('2023-11-22T14:00:00'),
+    photoUrls: [],
   },
 ];
 

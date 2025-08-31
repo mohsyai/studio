@@ -6,7 +6,7 @@ export type Activity = {
   description?: string;
   location: string;
   peopleInvolved: string; // Changed from number to string to store names
-  photoUrl?: string;
+  photoUrls?: string[];
   motivatorName: string;
   createdAt: Date;
 };
@@ -22,7 +22,6 @@ export type Goal = {
 export type Kpi = {
   totalPeople: number;
   totalActivities: number;
-  totalWaste: number;
 };
 
 export type WastePrice = {

@@ -25,7 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrl'> & { photoUrl?: string }) => void;
+  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrls'> & { photoUrls?: string[] }) => void;
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
 }
@@ -37,8 +37,13 @@ const activitySchema = z.object({
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   motivatorName: z.string().min(3, "Nama motivator minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
-  photo: z.any().optional(),
+  photos: z.custom<FileList>().refine(files => files && files.length >= 2, "Minimal 2 foto wajib diunggah."),
 });
+
+const editActivitySchema = activitySchema.extend({
+  photos: z.custom<FileList>().optional(), // Make photos optional for editing
+});
+
 
 type ActivityFormData = z.infer<typeof activitySchema>;
 
@@ -60,8 +65,8 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     }
   });
   
-  const editForm = useForm<ActivityFormData>({
-    resolver: zodResolver(activitySchema),
+  const editForm = useForm<z.infer<typeof editActivitySchema>>({
+    resolver: zodResolver(editActivitySchema),
   });
 
   useEffect(() => {
@@ -73,7 +78,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
         location: editingActivity.location,
         motivatorName: editingActivity.motivatorName,
         peopleInvolved: editingActivity.peopleInvolved,
-        photo: undefined, // Don't pre-fill file input
+        photos: undefined, // Don't pre-fill file input
       });
     }
   }, [editingActivity, editForm]);
@@ -83,48 +88,61 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     setIsEditDialogOpen(true);
   };
 
+  const handleFilesToDataUrls = (files: FileList, callback: (urls: string[]) => void) => {
+      const urls: string[] = [];
+      let filesProcessed = 0;
+      if (files.length === 0) {
+        callback([]);
+        return;
+      }
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          urls.push(reader.result as string);
+          filesProcessed++;
+          if (filesProcessed === files.length) {
+            callback(urls);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+  };
+
   const onSubmit: SubmitHandler<ActivityFormData> = (data) => {
-    const { photo, ...activityData } = data;
+    const { photos, ...activityData } = data;
     const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || ''};
 
-
-    if (photo instanceof File) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onAddActivity({ ...finalData, photoUrl: reader.result as string });
-      };
-      reader.readAsDataURL(photo);
-    } else {
-      onAddActivity(finalData);
-    }
-    
-    toast({
-      title: "Sukses!",
-      description: "Aktivitas baru berhasil ditambahkan.",
-    });
-    form.reset({
-      date: new Date(),
-      title: '',
-      description: '',
-      location: '',
-      motivatorName: '',
-      peopleInvolved: '',
-      photo: undefined,
+    handleFilesToDataUrls(photos, (photoUrls) => {
+        onAddActivity({ ...finalData, photoUrls });
+        toast({
+            title: "Sukses!",
+            description: "Aktivitas baru berhasil ditambahkan.",
+        });
+        form.reset({
+            date: new Date(),
+            title: '',
+            description: '',
+            location: '',
+            motivatorName: '',
+            peopleInvolved: '',
+            photos: undefined,
+        });
+         // Manually clear file input
+        const fileInput = document.getElementById('photos-input') as HTMLInputElement;
+        if(fileInput) fileInput.value = '';
     });
   };
 
-  const onEditSubmit: SubmitHandler<ActivityFormData> = (data) => {
+  const onEditSubmit: SubmitHandler<z.infer<typeof editActivitySchema>> = (data) => {
     if (!editingActivity) return;
 
-    const { photo, ...activityData } = data;
+    const { photos, ...activityData } = data;
     const finalData = { ...editingActivity, ...activityData, peopleInvolved: activityData.peopleInvolved || '' };
 
-    if (photo instanceof File) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onUpdateActivity({ ...finalData, photoUrl: reader.result as string });
-      };
-      reader.readAsDataURL(photo);
+    if (photos && photos.length > 0) {
+        handleFilesToDataUrls(photos, (photoUrls) => {
+            onUpdateActivity({ ...finalData, photoUrls });
+        });
     } else {
        onUpdateActivity(finalData);
     }
@@ -201,8 +219,9 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
           ];
 
           let textY = yPos;
-          const textX = activity.photoUrl ? margin + 60 : margin;
-          const textBlockWidth = activity.photoUrl ? pageWidth - margin * 2 - 60 : pageWidth - margin * 2;
+          const photoBlockWidth = 60;
+          const textX = activity.photoUrls && activity.photoUrls.length > 0 ? margin + photoBlockWidth : margin;
+          const textBlockWidth = activity.photoUrls && activity.photoUrls.length > 0 ? pageWidth - margin * 2 - photoBlockWidth : pageWidth - margin * 2;
           
           const splitDetails = details.map(d => pdf.splitTextToSize(d, textBlockWidth)).flat();
           
@@ -210,30 +229,34 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
             pdf.text(line, textX, textY);
             textY += 5;
           });
+          let blockHeight = textY - yPos;
 
-          let blockHeight = (textY - yPos);
+          if (activity.photoUrls && activity.photoUrls.length > 0) {
+              let photoY = yPos;
+              const imgWidth = 50;
+              let totalImageHeight = 0;
 
-          if (activity.photoUrl) {
-              try {
-                  const img = new window.Image();
-                  img.src = activity.photoUrl;
-                  await new Promise(resolve => img.onload = resolve);
-                  
-                  const imgWidth = 50;
-                  const imgHeight = (img.height * imgWidth) / img.width;
-                  
-                  if (yPos + Math.max(blockHeight, imgHeight) > pageHeight - margin) {
-                      pdf.addPage();
-                      yPos = margin;
+              for (const photoUrl of activity.photoUrls) {
+                  try {
+                      const img = new window.Image();
+                      img.src = photoUrl;
+                      await new Promise(resolve => img.onload = resolve);
+                      
+                      const imgHeight = (img.height * imgWidth) / img.width;
+
+                      if (photoY + imgHeight > pageHeight - margin) {
+                          pdf.addPage();
+                          photoY = margin;
+                      }
+
+                      pdf.addImage(img, 'JPEG', margin, photoY, imgWidth, imgHeight);
+                      photoY += imgHeight + 5; // Add some space between images
+                      totalImageHeight = photoY - yPos;
+                  } catch (e) {
+                      console.error("Error loading image for PDF", e);
                   }
-
-                  pdf.addImage(img, 'JPEG', margin, yPos, imgWidth, imgHeight);
-                  blockHeight = Math.max(blockHeight, imgHeight);
-              } catch (e) {
-                  console.error("Error loading image for PDF", e);
-                  pdf.text("Gagal memuat gambar", margin, yPos, { textColor: 'red' });
-                  blockHeight = Math.max(blockHeight, 10);
               }
+              blockHeight = Math.max(blockHeight, totalImageHeight);
           }
           
           yPos += blockHeight + 10;
@@ -314,20 +337,22 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 
                 <FormField
                   control={form.control}
-                  name="photo"
-                  render={({ field: { onChange, value, ...rest } }) => (
+                  name="photos"
+                  render={({ field: { onChange, ...rest } }) => (
                     <FormItem>
-                      <FormLabel>Upload Foto</FormLabel>
+                      <FormLabel>Upload Foto (Minimal 2)</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
+                            id="photos-input"
                             type="file"
                             className="pl-9"
                             accept="image/*"
+                            multiple
                             onChange={(e) => {
                               if (e.target.files) {
-                                onChange(e.target.files[0]);
+                                onChange(e.target.files);
                               }
                             }}
                           />
@@ -414,19 +439,24 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                       <TableCell>{activity.motivatorName}</TableCell>
                       <TableCell className="max-w-[150px] truncate">{activity.peopleInvolved || '-'}</TableCell>
                       <TableCell>
-                        {activity.photoUrl ? (
-                          <Image
-                            src={activity.photoUrl}
-                            alt={activity.title}
-                            width={64}
-                            height={64}
-                            className="rounded-md object-cover h-16 w-16"
-                          />
+                        <div className="flex gap-2">
+                        {activity.photoUrls && activity.photoUrls.length > 0 ? (
+                          activity.photoUrls.map((url, index) => (
+                             <Image
+                              key={index}
+                              src={url}
+                              alt={`${activity.title} ${index + 1}`}
+                              width={48}
+                              height={48}
+                              className="rounded-md object-cover h-12 w-12"
+                            />
+                          ))
                         ) : (
-                          <div className="w-16 h-16 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
+                          <div className="w-12 h-12 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
                             No Image
                           </div>
                         )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(activity)}>
@@ -503,7 +533,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
               />
               <FormField
                 control={editForm.control}
-                name="photo"
+                name="photos"
                 render={({ field: { onChange, ...rest } }) => (
                   <FormItem>
                     <FormLabel>Ubah Foto (Opsional)</FormLabel>
@@ -514,7 +544,8 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                           type="file"
                           className="pl-9"
                           accept="image/*"
-                          onChange={(e) => e.target.files && onChange(e.target.files[0])}
+                          multiple
+                          onChange={(e) => e.target.files && onChange(e.target.files)}
                         />
                       </div>
                     </FormControl>
