@@ -479,9 +479,9 @@ export default function Home() {
 
   const getTabListClassName = () => {
     let baseClass = "grid w-full mb-6 sm:w-auto ";
-    if (isAdmin) return baseClass + "grid-cols-2 lg:grid-cols-4";
-    if (isManager) return baseClass + "grid-cols-2 lg:grid-cols-3";
-    if (isMotivator) return baseClass + "grid-cols-2 lg:grid-cols-4";
+    if (isAdmin) return baseClass + "grid-cols-2 sm:grid-cols-4";
+    if (isManager) return baseClass + "grid-cols-2 sm:grid-cols-3";
+    if (isMotivator) return baseClass + "grid-cols-2 sm:grid-cols-4";
     return baseClass;
   }
 
@@ -530,9 +530,9 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8 pb-20 md:pb-8">
+      <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-           <TabsList className={cn("hidden md:grid", getTabListClassName())}>
+           <TabsList className={getTabListClassName()}>
               {navItems.map(item => (
                 <TabsTrigger key={item.value} value={item.value}>
                   <item.icon className="mr-2 h-4 w-4" />{item.label}
@@ -598,26 +598,7 @@ export default function Home() {
         </Tabs>
       </main>
 
-       {/* Mobile Bottom Navigation */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border shadow-t">
-        <div className="flex h-16 w-full justify-around">
-           {navItems.map(item => (
-            <button
-              key={item.value}
-              onClick={() => setActiveTab(item.value)}
-              className={cn(
-                "inline-flex flex-col items-center justify-center px-2 text-center text-xs font-medium gap-1 flex-1",
-                activeTab === item.value ? "text-primary" : "text-muted-foreground hover:text-primary"
-              )}
-            >
-              <item.icon className="h-5 w-5" />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-       <footer className="hidden md:block w-full border-t bg-card mt-auto">
+       <footer className="w-full border-t bg-card mt-auto">
         <div className="container flex items-center justify-center h-12 max-w-7xl">
           <p className="text-sm text-muted-foreground">
             created by @maleo2025
@@ -627,5 +608,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
