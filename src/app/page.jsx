@@ -499,10 +499,6 @@ export default function Home() {
             </Button>
             {isAdmin && (
                <>
-                <Button variant="outline" size="sm" onClick={() => router.push('/admin/management')}>
-                    <UsersIcon className="mr-0 sm:mr-2 h-4 w-4" />
-                    <span className="hidden sm:inline">Pengurus</span>
-                </Button>
                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/approve')}>
                     <UserCheck className="mr-0 sm:mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">Persetujuan</span>
