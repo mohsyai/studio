@@ -477,14 +477,6 @@ export default function Home() {
     : goals;
 
 
-  const getTabListClassName = () => {
-    let baseClass = "grid w-full mb-6 sm:w-auto ";
-    if (isAdmin) return baseClass + "grid-cols-2 sm:grid-cols-4";
-    if (isManager) return baseClass + "grid-cols-2 sm:grid-cols-3";
-    if (isMotivator) return baseClass + "grid-cols-2 sm:grid-cols-4";
-    return baseClass;
-  }
-
   const navItems = [
     { value: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'motivator'] },
     { value: 'log', label: 'Aktivitas', icon: ClipboardList, roles: ['admin', 'motivator'] },
@@ -532,13 +524,15 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-           <TabsList className={getTabListClassName()}>
-              {navItems.map(item => (
-                <TabsTrigger key={item.value} value={item.value}>
-                  <item.icon className="mr-2 h-4 w-4" />{item.label}
-                </TabsTrigger>
-              ))}
-          </TabsList>
+           <div className="w-full overflow-x-auto mb-6">
+                <TabsList className="inline-flex w-max">
+                  {navItems.map(item => (
+                    <TabsTrigger key={item.value} value={item.value}>
+                      <item.icon className="mr-2 h-4 w-4" />{item.label}
+                    </TabsTrigger>
+                  ))}
+              </TabsList>
+           </div>
 
           <TabsContent value="dashboard">
             <DashboardTab 
