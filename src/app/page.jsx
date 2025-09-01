@@ -597,6 +597,15 @@ export default function Home() {
 
         </Tabs>
       </main>
+       <footer className="w-full border-t bg-card mt-auto">
+        <div className="container flex items-center justify-center h-12 max-w-7xl">
+          <p className="text-sm text-muted-foreground">
+            created by @maleo2025
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
+
+    
