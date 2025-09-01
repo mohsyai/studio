@@ -16,6 +16,7 @@ import WastePriceTab from '@/components/WastePriceTab';
 import WeighingTab from '@/components/WeighingTab';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 
 const initialActivities = [
@@ -104,6 +105,7 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState(null);
   const [allUsers, setAllUsers] = useState([]);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [activeTab, setActiveTab] = useState("dashboard");
 
   useEffect(() => {
     setIsMounted(true);
@@ -483,6 +485,14 @@ export default function Home() {
     return baseClass;
   }
 
+  const navItems = [
+    { value: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'motivator'] },
+    { value: 'log', label: 'Aktivitas', icon: ClipboardList, roles: ['admin', 'motivator'] },
+    { value: 'goals', label: 'Tugas', icon: Target, roles: ['admin', 'manager'] },
+    { value: 'weighing', label: 'Penimbangan', icon: Scale, roles: ['motivator'] },
+    { value: 'waste-price', label: 'Harga', icon: WasteIcon, roles: ['admin', 'manager', 'motivator'] },
+  ].filter(item => item.roles.includes(currentUser?.role));
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -520,24 +530,14 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
-        <Tabs defaultValue="dashboard" className="w-full">
-           <TabsList className={getTabListClassName()}>
-            <TabsTrigger value="dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</TabsTrigger>
-            
-            {(isMotivator || isAdmin) && (
-              <TabsTrigger value="log"><ClipboardList className="mr-2 h-4 w-4" />Aktivitas</TabsTrigger>
-            )}
-            
-            {(isManager || isAdmin) && (
-                <TabsTrigger value="goals"><Target className="mr-2 h-4 w-4" />Tugas</TabsTrigger>
-            )}
-
-            {isMotivator && (
-               <TabsTrigger value="weighing"><Scale className="mr-2 h-4 w-4" />Penimbangan</TabsTrigger>
-            )}
-            
-            <TabsTrigger value="waste-price"><WasteIcon className="mr-2 h-4 w-4" />Harga Sampah</TabsTrigger>
+      <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8 pb-20 md:pb-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+           <TabsList className={cn("hidden md:grid", getTabListClassName())}>
+              {navItems.map(item => (
+                <TabsTrigger key={item.value} value={item.value}>
+                  <item.icon className="mr-2 h-4 w-4" />{item.label}
+                </TabsTrigger>
+              ))}
           </TabsList>
 
           <TabsContent value="dashboard">
@@ -597,7 +597,27 @@ export default function Home() {
 
         </Tabs>
       </main>
-       <footer className="w-full border-t bg-card mt-auto">
+
+       {/* Mobile Bottom Navigation */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border shadow-t">
+        <div className="grid h-16 w-full grid-cols-5">
+           {navItems.map(item => (
+            <button
+              key={item.value}
+              onClick={() => setActiveTab(item.value)}
+              className={cn(
+                "inline-flex flex-col items-center justify-center px-2 text-center text-xs font-medium gap-1",
+                activeTab === item.value ? "text-primary" : "text-muted-foreground hover:text-primary"
+              )}
+            >
+              <item.icon className="h-5 w-5" />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+       <footer className="hidden md:block w-full border-t bg-card mt-auto">
         <div className="container flex items-center justify-center h-12 max-w-7xl">
           <p className="text-sm text-muted-foreground">
             created by @maleo2025
@@ -607,5 +627,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
