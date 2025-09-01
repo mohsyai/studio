@@ -600,13 +600,13 @@ export default function Home() {
 
        {/* Mobile Bottom Navigation */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border shadow-t">
-        <div className="grid h-16 w-full grid-cols-5">
+        <div className="flex h-16 w-full justify-around">
            {navItems.map(item => (
             <button
               key={item.value}
               onClick={() => setActiveTab(item.value)}
               className={cn(
-                "inline-flex flex-col items-center justify-center px-2 text-center text-xs font-medium gap-1",
+                "inline-flex flex-col items-center justify-center px-2 text-center text-xs font-medium gap-1 flex-1",
                 activeTab === item.value ? "text-primary" : "text-muted-foreground hover:text-primary"
               )}
             >
