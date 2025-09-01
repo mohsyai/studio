@@ -263,5 +263,3 @@ const DashboardTab: FC<DashboardTabProps> = ({ kpis, goals, chartData, currentUs
 }
 
 export default DashboardTab;
-
-    
