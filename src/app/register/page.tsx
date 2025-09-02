@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -11,13 +12,16 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/lib/types';
-import { KeyRound, User as UserIcon } from 'lucide-react';
+import { KeyRound, User as UserIcon, Mail, Loader2 } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { setDoc, doc, query, collection, where, getDocs } from 'firebase/firestore';
 
 
 const registerSchema = z.object({
-  username: z.string().min(3, 'Username minimal 3 karakter'),
+  username: z.string().min(3, 'Username minimal 3 karakter').regex(/^[a-zA-Z0-9_]+$/, 'Username hanya boleh berisi huruf, angka, dan underscore.'),
+  email: z.string().email('Email tidak valid.'),
   password: z.string().min(6, 'Password minimal 6 karakter'),
   role: z.enum(['motivator', 'manager'], { required_error: "Anda harus memilih peran."}),
 });
@@ -27,47 +31,69 @@ type RegisterForm = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       username: '',
+      email: '',
       password: '',
       role: 'motivator',
     },
   });
 
-  const onSubmit = (data: RegisterForm) => {
-    // In a real app, this would be an API call.
-    const users: User[] = JSON.parse(localStorage.getItem('motivator-users') || '[]');
-    const existingUser = users.find(u => u.username === data.username);
+  const onSubmit = async (data: RegisterForm) => {
+    setIsLoading(true);
+    try {
+        // Check if username already exists
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("username", "==", data.username));
+        const querySnapshot = await getDocs(q);
 
-    if (existingUser) {
-      toast({
-        variant: 'destructive',
-        title: 'Registrasi Gagal',
-        description: 'Username sudah digunakan.',
-      });
-      return;
+        if (!querySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Registrasi Gagal',
+                description: 'Username sudah digunakan.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
+        // Create user in Firebase Auth
+        const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+        const user = userCredential.user;
+
+        // Create user document in Firestore
+        await setDoc(doc(db, "users", user.uid), {
+            username: data.username,
+            email: data.email,
+            role: data.role,
+            approved: false,
+            uid: user.uid,
+        });
+
+        toast({
+            title: 'Registrasi Berhasil!',
+            description: 'Akun Anda telah dibuat dan sedang menunggu persetujuan admin.',
+        });
+
+        router.push('/login');
+
+    } catch (error: any) {
+        let errorMessage = 'Terjadi kesalahan. Silakan coba lagi.';
+        if (error.code === 'auth/email-already-in-use') {
+            errorMessage = 'Email ini sudah terdaftar. Silakan gunakan email lain.';
+        }
+        toast({
+            variant: 'destructive',
+            title: 'Registrasi Gagal',
+            description: errorMessage,
+        });
+    } finally {
+        setIsLoading(false);
     }
-
-    const newUser: User = {
-      id: crypto.randomUUID(),
-      username: data.username,
-      password: data.password, // IMPORTANT: In a real app, ALWAYS HASH a password
-      role: data.role,
-      approved: false,
-    };
-
-    users.push(newUser);
-    localStorage.setItem('motivator-users', JSON.stringify(users));
-
-    toast({
-      title: 'Registrasi Berhasil!',
-      description: 'Akun Anda telah dibuat dan sedang menunggu persetujuan admin.',
-    });
-
-    router.push('/login');
   };
 
   return (
@@ -90,6 +116,22 @@ export default function RegisterPage() {
                       <div className="relative">
                         <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Buat username unik" {...field} className="pl-9" />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                     <FormControl>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Email Anda" {...field} type="email" className="pl-9" />
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -146,8 +188,8 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                Daftar
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Mendaftar...</> : 'Daftar'}
               </Button>
             </form>
           </Form>

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import type { Weighing, WastePrice } from '@/lib/types';
+import type { Weighing, WastePrice, User } from '@/lib/types';
 import { ArrowLeft, Download, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -18,6 +18,10 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { doc, onSnapshot, collection } from 'firebase/firestore';
+
 
 export default function WeighingHistoryPage() {
     const router = useRouter();
@@ -27,22 +31,48 @@ export default function WeighingHistoryPage() {
     const [isMounted, setIsMounted] = useState(false);
     const [date, setDate] = useState<DateRange | undefined>();
     const [isDownloading, setIsDownloading] = useState(false);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
 
     useEffect(() => {
-        setIsMounted(true);
-        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
-        if (!currentUser || currentUser.role !== 'admin') {
-            toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya admin yang dapat mengakses halaman ini.' });
-            router.push('/');
-            return;
-        }
+        const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userDocRef = doc(db, 'users', user.uid);
+                const unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
+                    if (docSnap.exists() && (docSnap.data().role === 'admin' || docSnap.data().role === 'manager')) {
+                        setCurrentUser({ id: docSnap.id, ...docSnap.data() } as User);
+                    } else {
+                        toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya admin atau manajer yang dapat mengakses halaman ini.' });
+                        router.push('/');
+                    }
+                    setIsMounted(true);
+                });
+                return () => unsubscribeUser();
+            } else {
+                router.push('/login');
+            }
+        });
 
-        const storedWeighings = JSON.parse(localStorage.getItem('motivator-weighings') || '[]').map((w: any) => ({ ...w, date: new Date(w.date) }));
+        // Fetch static waste prices from localStorage
         const storedWastePrices = JSON.parse(localStorage.getItem('motivator-waste-prices') || '[]');
-        setWeighings(storedWeighings);
         setWastePrices(storedWastePrices);
+
+        return () => unsubscribeAuth();
     }, [router, toast]);
     
+    useEffect(() => {
+        if (currentUser) {
+            const weighingsCollectionRef = collection(db, 'weighings');
+            const unsubscribeWeighings = onSnapshot(weighingsCollectionRef, (snapshot) => {
+                const weighingsList = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return { ...data, id: doc.id, date: data.date.toDate() } as Weighing;
+                });
+                setWeighings(weighingsList);
+            });
+            return () => unsubscribeWeighings();
+        }
+    }, [currentUser]);
+
     const getWasteNameById = (id: string) => {
         return wastePrices.find(wp => wp.id === id)?.name || 'Tidak diketahui';
     }
@@ -55,7 +85,6 @@ export default function WeighingHistoryPage() {
             const weighingDate = weighing.date;
             if (date.from && weighingDate < date.from) return false;
             if (date.to) {
-                // include the whole day of 'to' date
                 const toDate = new Date(date.to);
                 toDate.setHours(23, 59, 59, 999);
                 if (weighingDate > toDate) return false;
@@ -72,7 +101,7 @@ export default function WeighingHistoryPage() {
         }
         setIsDownloading(true);
         try {
-            const pdf = new jsPDF('l', 'mm', 'a4'); // landscape
+            const pdf = new jsPDF('l', 'mm', 'a4');
             const pageHeight = pdf.internal.pageSize.getHeight();
             const pageWidth = pdf.internal.pageSize.getWidth();
             const margin = 15;
@@ -123,7 +152,11 @@ export default function WeighingHistoryPage() {
     };
     
     if (!isMounted) {
-        return null; // Or loading spinner
+       return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+        );
     }
 
     return (
@@ -250,4 +283,3 @@ export default function WeighingHistoryPage() {
         </div>
     );
 }
-

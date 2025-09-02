@@ -10,12 +10,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import type { ManagementUser, User as CurrentUser } from '@/lib/types';
-import { ArrowLeft, Building, Home, Pencil, Phone, PlusCircle, Trash2, User as UserIcon } from 'lucide-react';
+import type { ManagementUser, User as CurrentUserType } from '@/lib/types';
+import { ArrowLeft, Building, Home, Pencil, Phone, PlusCircle, Trash2, User as UserIcon, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { doc, onSnapshot, collection, query, where, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 
 
 const managementUserSchema = z.object({
@@ -34,6 +37,7 @@ export default function CustomerManagementPage() {
     const [isMounted, setIsMounted] = useState(false);
     const [editingUser, setEditingUser] = useState<ManagementUser | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [currentUser, setCurrentUser] = useState<CurrentUserType | null>(null);
 
     const form = useForm<ManagementUserFormData>({
         resolver: zodResolver(managementUserSchema),
@@ -46,25 +50,37 @@ export default function CustomerManagementPage() {
     });
 
     useEffect(() => {
-        setIsMounted(true);
-        const userStr = localStorage.getItem('currentUser') || 'null';
-        const user = JSON.parse(userStr) as CurrentUser;
-        // Restrict access to motivators only
-        if (!user || user.role !== 'motivator') {
-            toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya motivator yang dapat mengakses halaman ini.' });
-            router.push('/');
-            return;
-        }
-
-        const storedUsers = JSON.parse(localStorage.getItem('motivator-management-users') || '[]');
-        setManagementUsers(storedUsers);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userDocRef = doc(db, 'users', user.uid);
+                const unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
+                    if (docSnap.exists() && docSnap.data().role === 'motivator') {
+                        setCurrentUser({ id: docSnap.id, ...docSnap.data() } as CurrentUserType);
+                    } else {
+                        toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya motivator yang dapat mengakses halaman ini.' });
+                        router.push('/');
+                    }
+                     setIsMounted(true);
+                });
+                return () => unsubscribeUser();
+            } else {
+                router.push('/login');
+            }
+        });
+        return () => unsubscribe();
     }, [router, toast]);
 
     useEffect(() => {
-        if(isMounted) {
-            localStorage.setItem('motivator-management-users', JSON.stringify(managementUsers));
+        if (currentUser) {
+            const customersRef = collection(db, 'managementUsers');
+            const q = query(customersRef, where('motivatorUid', '==', currentUser.id));
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                const customersList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementUser));
+                setManagementUsers(customersList);
+            });
+            return () => unsubscribe();
         }
-    }, [managementUsers, isMounted]);
+    }, [currentUser]);
 
     useEffect(() => {
         if (editingUser) {
@@ -89,27 +105,47 @@ export default function CustomerManagementPage() {
         setIsDialogOpen(true);
     };
 
-    const handleDelete = (userId: string) => {
-        setManagementUsers(prev => prev.filter(u => u.id !== userId));
-        toast({ title: 'Sukses', description: 'Data nasabah berhasil dihapus.' });
+    const handleDelete = async (userId: string) => {
+        try {
+            await deleteDoc(doc(db, 'managementUsers', userId));
+            toast({ title: 'Sukses', description: 'Data nasabah berhasil dihapus.' });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal menghapus data nasabah.'});
+            console.error(error);
+        }
     };
 
-    const onSubmit: SubmitHandler<ManagementUserFormData> = (data) => {
-        if (editingUser) {
-            setManagementUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, ...data, position: 'nasabah' } : u));
-            toast({ title: 'Sukses', description: 'Data nasabah berhasil diperbarui.' });
-        } else {
-            const newUser: ManagementUser = { ...data, position: 'nasabah', id: crypto.randomUUID() };
-            setManagementUsers(prev => [...prev, newUser]);
-            toast({ title: 'Sukses', description: 'Nasabah baru berhasil ditambahkan.' });
+    const onSubmit: SubmitHandler<ManagementUserFormData> = async (data) => {
+        if (!currentUser) return;
+        try {
+            if (editingUser) {
+                const userRef = doc(db, 'managementUsers', editingUser.id);
+                await updateDoc(userRef, { ...data, position: 'nasabah' });
+                toast({ title: 'Sukses', description: 'Data nasabah berhasil diperbarui.' });
+            } else {
+                await addDoc(collection(db, 'managementUsers'), {
+                    ...data,
+                    position: 'nasabah',
+                    motivatorUid: currentUser.id,
+                    createdAt: serverTimestamp(),
+                });
+                toast({ title: 'Sukses', description: 'Nasabah baru berhasil ditambahkan.' });
+            }
+            setIsDialogOpen(false);
+        } catch (error) {
+             toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal menyimpan data nasabah.'});
+             console.error(error);
         }
-        setIsDialogOpen(false);
     };
     
     const filteredUsers = managementUsers.filter(user => user.position === 'nasabah');
     
     if (!isMounted) {
-        return null;
+        return (
+             <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+        );
     }
 
     return (

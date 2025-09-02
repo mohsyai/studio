@@ -12,10 +12,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
-import { ArrowLeft, User as UserIcon, CreditCard, Phone, Upload } from 'lucide-react';
+import { ArrowLeft, User as UserIcon, CreditCard, Phone, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, db, storage } from '@/lib/firebase/config';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 
 const profileSchema = z.object({
   fullName: z.string().min(3, 'Nama lengkap minimal 3 karakter.'),
@@ -43,22 +46,30 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
-    setIsMounted(true);
-    const userStr = localStorage.getItem('currentUser');
-    if (userStr) {
-      const user = JSON.parse(userStr);
-      setCurrentUser(user);
-      form.reset({
-        fullName: user.fullName || '',
-        ktp: user.ktp || '',
-        phoneNumber: user.phoneNumber || '',
-      });
-      if(user.photoUrl) {
-          setPreviewImage(user.photoUrl);
-      }
-    } else {
-      router.push('/login');
-    }
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            const userDocRef = doc(db, 'users', user.uid);
+            const userDoc = await getDoc(userDocRef);
+            if(userDoc.exists()){
+                const userData = {id: userDoc.id, ...userDoc.data()} as User;
+                setCurrentUser(userData);
+                form.reset({
+                    fullName: userData.fullName || '',
+                    ktp: userData.ktp || '',
+                    phoneNumber: userData.phoneNumber || '',
+                });
+                if(userData.photoUrl) {
+                    setPreviewImage(userData.photoUrl);
+                }
+            } else {
+                 router.push('/login');
+            }
+        } else {
+            router.push('/login');
+        }
+        setIsMounted(true);
+    });
+    return () => unsubscribe();
   }, [router, form]);
 
   const handleFileToDataUrl = (file: File, callback: (url: string) => void) => {
@@ -69,50 +80,58 @@ export default function ProfilePage() {
     reader.readAsDataURL(file);
   };
   
-  const onSubmit: SubmitHandler<ProfileFormData> = (data) => {
+  const onSubmit: SubmitHandler<ProfileFormData> = async (data) => {
     if (!currentUser) return;
     
     const { photo, ...profileData } = data;
 
-    const updateUserData = (photoUrl?: string) => {
-        let users: User[] = JSON.parse(localStorage.getItem('motivator-users') || '[]');
-        
-        const updatedUser: User = { 
-            ...currentUser, 
-            ...profileData,
-            ...(photoUrl && { photoUrl: photoUrl }),
-        };
+    try {
+        let photoUrl = currentUser.photoUrl;
 
-        // Update user in the main list
-        const userIndex = users.findIndex(u => u.id === currentUser.id);
-        if (userIndex !== -1) {
-            users[userIndex] = updatedUser;
-        } else if (currentUser.role === 'admin') {
-            // Admin user might not be in the list, handle this case if needed
+        if (photo && photo.length > 0) {
+            const file = photo[0];
+            const storageRef = ref(storage, `profile_pictures/${currentUser.id}/${file.name}`);
+            
+            // Convert file to data URL to upload
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+
+            await uploadString(storageRef, dataUrl, 'data_url');
+            photoUrl = await getDownloadURL(storageRef);
+            setPreviewImage(photoUrl);
         }
-
-        localStorage.setItem('motivator-users', JSON.stringify(users));
-        localStorage.setItem('currentUser', JSON.stringify(updatedUser));
-        setCurrentUser(updatedUser);
+        
+        const userRef = doc(db, 'users', currentUser.id);
+        await updateDoc(userRef, {
+            ...profileData,
+            photoUrl: photoUrl || '',
+        });
 
         toast({
             title: 'Sukses!',
             description: 'Profil Anda berhasil diperbarui.',
         });
-    }
 
-    if (photo && photo.length > 0) {
-        handleFileToDataUrl(photo[0], (photoUrl) => {
-            updateUserData(photoUrl);
-            setPreviewImage(photoUrl);
+    } catch (error) {
+         toast({
+            variant: 'destructive',
+            title: 'Gagal!',
+            description: 'Gagal memperbarui profil.',
         });
-    } else {
-        updateUserData();
+        console.error("Profile update error: ", error);
     }
   };
 
   if (!isMounted || !currentUser) {
-    return null; // Or a loading spinner
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+    );
   }
 
   return (
@@ -149,11 +168,7 @@ export default function ProfilePage() {
                                         if (e.target.files && e.target.files.length > 0) {
                                             const file = e.target.files[0];
                                             onChange(e.target.files);
-                                            const reader = new FileReader();
-                                            reader.onloadend = () => {
-                                                setPreviewImage(reader.result as string);
-                                            };
-                                            reader.readAsDataURL(file);
+                                            handleFileToDataUrl(file, (url) => setPreviewImage(url));
                                         }
                                     }}
                                 />

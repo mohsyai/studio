@@ -12,13 +12,15 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/lib/types';
-import { KeyRound, User as UserIcon } from 'lucide-react';
+import { KeyRound, User as UserIcon, Loader2 } from 'lucide-react';
 import Image from 'next/image';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { doc, getDoc } from 'firebase/firestore';
 
 const loginSchema = z.object({
-  username: z.string().min(1, 'Username is required'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email('Email tidak valid.'),
+  password: z.string().min(1, 'Password tidak boleh kosong.'),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -31,48 +33,55 @@ export default function LoginPage() {
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      username: '',
+      email: '',
       password: '',
     },
   });
 
-  const onSubmit = (data: LoginForm) => {
+  const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
-    // In a real app, you'd fetch this from a server.
-    // For now, we use localStorage as a mock database.
-    const users: User[] = JSON.parse(localStorage.getItem('motivator-users') || '[]');
-    
-    // Hardcoded admin user
-    if (data.username === 'admin' && data.password === 'veanara') {
-      const adminUser = { id: 'admin-user', username: 'admin', role: 'admin', approved: true };
-      localStorage.setItem('currentUser', JSON.stringify(adminUser));
-      toast({ title: 'Login berhasil!', description: 'Selamat datang, Admin!' });
-      router.push('/');
-      return;
-    }
+    try {
+        const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
+        const user = userCredential.user;
 
-    const user = users.find(u => u.username === data.username && u.password === data.password);
+        // Check user role and approval status from Firestore
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
 
-    if (user) {
-      if (user.approved) {
-        localStorage.setItem('currentUser', JSON.stringify(user));
-        toast({ title: 'Login berhasil!', description: `Selamat datang, ${user.username}!` });
-        router.push('/');
-      } else {
+        if (userDoc.exists()) {
+            const userData = userDoc.data();
+            if (userData.approved || userData.role === 'admin') {
+                toast({ title: 'Login berhasil!', description: `Selamat datang, ${userData.username}!` });
+                router.push('/');
+            } else {
+                await auth.signOut();
+                toast({
+                    variant: 'destructive',
+                    title: 'Login Gagal',
+                    description: 'Akun Anda belum disetujui oleh admin.',
+                });
+            }
+        } else {
+             await auth.signOut();
+             toast({
+                variant: 'destructive',
+                title: 'Login Gagal',
+                description: 'Data pengguna tidak ditemukan.',
+             });
+        }
+    } catch (error: any) {
+        let errorMessage = 'Terjadi kesalahan. Silakan coba lagi.';
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            errorMessage = 'Email atau password salah.';
+        }
         toast({
-          variant: 'destructive',
-          title: 'Login Gagal',
-          description: 'Akun Anda belum disetujui oleh admin.',
+            variant: 'destructive',
+            title: 'Login Gagal',
+            description: errorMessage,
         });
-      }
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Login Gagal',
-        description: 'Username atau password salah.',
-      });
+    } finally {
+        setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (
@@ -88,14 +97,14 @@ export default function LoginPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
-                name="username"
+                name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username</FormLabel>
+                    <FormLabel>Email</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Username Anda" {...field} className="pl-9" />
+                        <Input placeholder="Email Anda" {...field} className="pl-9" type="email" />
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -119,7 +128,7 @@ export default function LoginPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Loading...' : 'Login'}
+                {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Loading...</> : 'Login'}
               </Button>
             </form>
           </Form>

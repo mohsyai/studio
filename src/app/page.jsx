@@ -16,81 +16,9 @@ import WeighingTab from '@/components/WeighingTab';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-
-
-const initialActivities = [
-  {
-    id: '1',
-    date: new Date('2023-10-15T09:00:00'),
-    title: 'Menyelenggarakan acara penanaman 100 pohon di Taman Kota bersama komunitas lokal dan 50 sukarelawan.',
-    description: 'Kegiatan ini merupakan bagian dari program "Hijau Kotaku" yang bertujuan untuk meningkatkan area hijau di perkotaan.',
-    location: 'Taman Kota',
-    peopleInvolved: 'Ahmad, Budi, Chandra, 50 sukarelawan lainnya',
-    motivatorName: 'Budi Santoso',
-    createdAt: new Date('2023-10-15T09:00:00'),
-    photoUrls: [],
-  },
-  {
-    id: '2',
-    date: new Date('2023-11-22T14:00:00'),
-    title: 'Workshop pengelolaan sampah organik untuk warga RW 05. Dihadiri oleh 35 warga.',
-    description: 'Workshop mencakup cara membuat kompos dari sampah rumah tangga dan manfaatnya untuk kebun warga.',
-    location: 'Balai Warga RW 05',
-    peopleInvolved: 'Warga RW 05 (35 orang)',
-    motivatorName: 'Siti Aminah',
-    createdAt: new Date('2023-11-22T14:00:00'),
-    photoUrls: [],
-  },
-];
-
-const initialGoals = [
-  {
-    id: '1',
-    kordinator: 'Rina',
-    tugas: 'Koordinasi acara penanaman pohon',
-    namaKegiatan: 'Tanam 500 Pohon Kuartal Ini',
-    deadline: new Date(new Date().getFullYear(), Math.floor(new Date().getMonth() / 3) * 3 + 3, 0),
-    isRead: false,
-  },
-  {
-    id: '2',
-    kordinator: 'Joko',
-    tugas: 'Lakukan sosialisasi ke warga',
-    namaKegiatan: 'Jangkau 200 Anggota Komunitas',
-    deadline: new Date(new Date().getFullYear(), 11, 31),
-    isRead: true,
-  }
-];
-
-const initialWastePrices = [
-    { id: '1', code: '10-1', name: 'Gelas Bening Bersih (potong leher)', category: 'Plastik', priceBSI: 2700, priceBSU: 2400, priceNasabah: 2200 },
-    { id: '2', code: '10-2', name: 'Gelas Warna / Bening Sablon', category: 'Plastik', priceBSI: 1200, priceBSU: 1000, priceNasabah: 800 },
-    { id: '3', code: '10-3', name: 'Bibir Potongan Gelas', category: 'Plastik', priceBSI: 500, priceBSU: 300, priceNasabah: 200 },
-    { id: '4', code: '20-1', name: 'Botol Bening Bersih', category: 'Plastik', priceBSI: 4000, priceBSU: 3800, priceNasabah: 3500 },
-    { id: '5', code: '20-2', name: 'Botol Bening Biru Bersih', category: 'Plastik', priceBSI: 3500, priceBSU: 3300, priceNasabah: 3000 },
-    { id: '6', code: '20-3', name: 'Botol Warna', category: 'Plastik', priceBSI: 1700, priceBSU: 1500, priceNasabah: 1200 },
-    { id: '7', code: '20-4', name: 'Botol Putih Tembok (Lepas Label)', category: 'Plastik', priceBSI: 700, priceBSU: 500, priceNasabah: 300 },
-    { id: '8', code: '20-5', name: 'Botol Kotor (Masih ada Label dan Tutup Botol)', category: 'Plastik', priceBSI: 1500, priceBSU: 1200, priceNasabah: 1000 },
-    { id: '9', code: '30-1', name: 'Tutup Botol Campur', category: 'Plastik', priceBSI: 1900, priceBSU: 1600, priceNasabah: 1300 },
-    { id: '10', code: '30-2', name: 'Tutup Galon Warna Campur', category: 'Plastik', priceBSI: 2500, priceBSU: 2000, priceNasabah: 1500 },
-    { id: '11', code: '30-3', name: 'Botol Kecap', category: 'Plastik', priceBSI: 1000, priceBSU: 700, priceNasabah: 500 },
-    { id: '12', code: '30-4', name: 'KW2 Toples', category: 'Plastik', priceBSI: 1800, priceBSU: 1300, priceNasabah: 700 },
-    { id: '13', code: '30-5', name: 'Plastik Daun Campur Kantongan Kresek', category: 'Plastik', priceBSI: 700, priceBSU: 500, priceNasabah: 300 },
-    { id: '14', code: '50-01', name: 'Ember Cat', category: 'Plastik', priceBSI: 1500, priceBSU: 1200, priceNasabah: 1000 },
-    { id: '15', code: '50-02', name: 'Jerigen/Botol Shampo/Sabun/dll', category: 'Plastik', priceBSI: 2000, priceBSU: 1600, priceNasabah: 1300 },
-    { id: '16', code: '50-03', name: 'Blow Oli Putih Tembok (Lepas Cincin)', category: 'Plastik', priceBSI: 3000, priceBSU: 2500, priceNasabah: 2000 },
-    { id: '17', code: '50-04', name: 'Blow Oli Mesran (Pisah Warna)', category: 'Plastik', priceBSI: 2500, priceBSU: 2000, priceNasabah: 1700 },
-    { id: '18', code: 'LG-01', name: 'Kaleng (Kurma, Beruang, Kental Manis)', category: 'Logam', priceBSI: 700, priceBSU: 500, priceNasabah: 200 },
-    { id: '19', code: 'LG-02', name: 'Alma Kaleng (Nescafe, Sprite)', category: 'Logam', priceBSI: 10000, priceBSU: 9500, priceNasabah: 8500 },
-    { id: '20', code: 'LG-03', name: 'Alma Panci', category: 'Logam', priceBSI: 15000, priceBSU: 13000, priceNasabah: 10000 },
-    { id: '21', code: 'KS-01', name: 'Kertas Warna', category: 'Kertas', priceBSI: 700, priceBSU: 400, priceNasabah: 300 },
-    { id: '22', code: 'KS-02', name: 'Kertas HVS Jilid/Buku', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
-    { id: '23', code: 'KS-03', name: 'Kertas HVS Lembar (No Lem)', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
-    { id: '24', code: 'RT-01', name: 'Rak Telur', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
-    { id: '25', code: 'KD-01', name: 'Kardus/Duplek', category: 'Kertas', priceBSI: 1000, priceBSU: 800, priceNasabah: 600 },
-];
-
-const initialWeighings = [];
+import { auth, db } from '@/lib/firebase/config';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
 
 
 export default function Home() {
@@ -107,129 +35,211 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("dashboard");
 
   useEffect(() => {
-    setIsMounted(true);
-    try {
-      const user = localStorage.getItem('currentUser');
-      if (!user) {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const userDocRef = doc(db, 'users', user.uid);
+        const unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const userData = { id: docSnap.id, ...docSnap.data() };
+            if (!userData.approved && userData.role !== 'admin') {
+                toast({ variant: 'destructive', title: 'Akun Belum Disetujui', description: 'Silakan hubungi admin.'});
+                signOut(auth);
+            } else {
+                setCurrentUser(userData);
+            }
+          } else {
+            // User signed in but no user document, redirect to login
+            router.push('/login');
+          }
+          setIsMounted(true);
+        });
+        return () => unsubscribeUser();
+      } else {
+        // User is signed out
+        setCurrentUser(null);
         router.push('/login');
-      } else {
-        setCurrentUser(JSON.parse(user));
+        setIsMounted(true);
       }
-      
-      const users = JSON.parse(localStorage.getItem('motivator-users') || '[]');
-      setAllUsers(users);
+    });
 
-      const storedActivities = localStorage.getItem('motivator-activities');
-      if (storedActivities) {
-        const parsedActivities = JSON.parse(storedActivities).map((act) => ({
-          ...act,
-          date: new Date(act.date),
-          createdAt: new Date(act.createdAt),
-        }));
-        setActivities(parsedActivities);
-      } else {
-        setActivities(initialActivities);
-      }
+    return () => unsubscribe();
+  }, [router, toast]);
 
-      const storedGoals = localStorage.getItem('motivator-goals');
-      if (storedGoals) {
-        const parsedGoals = JSON.parse(storedGoals).map((goal) => ({
-          ...goal,
-          deadline: new Date(goal.deadline),
-        }));
-        setGoals(parsedGoals);
-      } else {
-        setGoals(initialGoals);
-      }
-      
-      const storedWastePrices = localStorage.getItem('motivator-waste-prices');
-      if (storedWastePrices) {
-        setWastePrices(JSON.parse(storedWastePrices));
-      } else {
+
+  // Fetch all users for Admin/Manager KPIs
+  useEffect(() => {
+    if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager')) {
+      const usersCollectionRef = collection(db, 'users');
+      const unsubscribe = onSnapshot(usersCollectionRef, (snapshot) => {
+        const usersList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setAllUsers(usersList);
+      });
+      return () => unsubscribe();
+    }
+  }, [currentUser]);
+
+
+  // Fetch activities
+  useEffect(() => {
+    if (!currentUser) return;
+    const activitiesCollectionRef = collection(db, 'activities');
+    const q = currentUser?.role === 'motivator' ? query(activitiesCollectionRef, where("uid", "==", currentUser.id)) : activitiesCollectionRef;
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const activitiesList = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          date: data.date.toDate(),
+          createdAt: data.createdAt?.toDate() || new Date()
+        };
+      });
+      setActivities(activitiesList);
+    });
+    return () => unsubscribe();
+  }, [currentUser]);
+
+  // Fetch goals
+  useEffect(() => {
+    const goalsCollectionRef = collection(db, 'goals');
+    const unsubscribe = onSnapshot(goalsCollectionRef, (snapshot) => {
+      const goalsList = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          deadline: data.deadline.toDate(),
+        };
+      });
+      setGoals(goalsList);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Fetch weighings
+  useEffect(() => {
+    if (!currentUser) return;
+    const weighingsCollectionRef = collection(db, 'weighings');
+    const q = currentUser?.role === 'motivator' ? query(weighingsCollectionRef, where("uid", "==", currentUser.id)) : weighingsCollectionRef;
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const weighingsList = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          date: data.date.toDate(),
+        };
+      });
+      setWeighings(weighingsList);
+    });
+    return () => unsubscribe();
+  }, [currentUser]);
+
+  // Fetch waste prices (assuming this is static or managed elsewhere, can be moved to firestore)
+  useEffect(() => {
+    const storedWastePrices = JSON.parse(localStorage.getItem('motivator-waste-prices') || 'null');
+    const initialWastePrices = [
+        { id: '1', code: '10-1', name: 'Gelas Bening Bersih (potong leher)', category: 'Plastik', priceBSI: 2700, priceBSU: 2400, priceNasabah: 2200 },
+        { id: '2', code: '10-2', name: 'Gelas Warna / Bening Sablon', category: 'Plastik', priceBSI: 1200, priceBSU: 1000, priceNasabah: 800 },
+        { id: '3', code: '10-3', name: 'Bibir Potongan Gelas', category: 'Plastik', priceBSI: 500, priceBSU: 300, priceNasabah: 200 },
+    ];
+    if (storedWastePrices) {
+        setWastePrices(storedWastePrices);
+    } else {
         setWastePrices(initialWastePrices);
-      }
-
-      const storedWeighings = localStorage.getItem('motivator-weighings');
-      if (storedWeighings) {
-        const parsedWeighings = JSON.parse(storedWeighings).map((w) => ({
-          ...w,
-          date: new Date(w.date),
-        }));
-        setWeighings(parsedWeighings);
-      } else {
-        setWeighings(initialWeighings);
-      }
-
-
-    } catch (error) {
-        console.error("Failed to parse from localStorage", error);
-        setActivities(initialActivities);
-        setGoals(initialGoals);
-        setWastePrices(initialWastePrices);
-        setWeighings(initialWeighings);
+        localStorage.setItem('motivator-waste-prices', JSON.stringify(initialWastePrices));
     }
-  }, [router]);
+  }, []);
 
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('motivator-activities', JSON.stringify(activities));
-    }
-  }, [activities, isMounted]);
-
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('motivator-goals', JSON.stringify(goals));
-    }
-  }, [goals, isMounted]);
-  
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('motivator-waste-prices', JSON.stringify(wastePrices));
-    }
-  }, [wastePrices, isMounted]);
-  
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('motivator-weighings', JSON.stringify(weighings));
-    }
-  }, [weighings, isMounted]);
 
   const handleLogout = () => {
-    localStorage.removeItem('currentUser');
-    router.push('/login');
+    signOut(auth).then(() => {
+        router.push('/login');
+    }).catch((error) => {
+        toast({variant: 'destructive', title: 'Gagal Keluar', description: error.message});
+    });
   };
 
-  const handleAddActivity = (activity) => {
-    setActivities(prev => [...prev, { ...activity, id: crypto.randomUUID(), createdAt: new Date(), motivatorName: currentUser?.username || 'Unknown' }]);
+  const handleAddActivity = async (activity) => {
+    if(!currentUser) return;
+    try {
+        await addDoc(collection(db, 'activities'), {
+            ...activity,
+            createdAt: serverTimestamp(),
+            uid: currentUser.id,
+            motivatorName: currentUser.username,
+        });
+    } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Menambah Aktivitas', description: error.message});
+    }
   };
 
-  const handleUpdateActivity = (updatedActivity) => {
-    setActivities(prev => prev.map(a => a.id === updatedActivity.id ? updatedActivity : a));
+  const handleUpdateActivity = async (updatedActivity) => {
+    try {
+        const { id, ...activityData } = updatedActivity;
+        const activityRef = doc(db, 'activities', id);
+        await updateDoc(activityRef, activityData);
+    } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Memperbarui Aktivitas', description: error.message});
+    }
   };
 
-  const handleDeleteActivity = (id) => {
-    setActivities(prev => prev.filter(a => a.id !== id));
+  const handleDeleteActivity = async (id) => {
+    try {
+        await deleteDoc(doc(db, 'activities', id));
+    } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Menghapus Aktivitas', description: error.message});
+    }
   };
 
-  const handleAddGoal = (goal) => {
-    setGoals(prev => [...prev, { ...goal, id: crypto.randomUUID(), isRead: false, kordinator: currentUser.username }]);
+  const handleAddGoal = async (goal) => {
+    try {
+      await addDoc(collection(db, 'goals'), { ...goal, isRead: false });
+    } catch(error) {
+      toast({variant: 'destructive', title: 'Gagal Menambah Tugas', description: error.message});
+    }
   };
   
-  const handleUpdateGoal = (updatedGoal) => {
-    setGoals(prev => prev.map(g => g.id === updatedGoal.id ? updatedGoal : g));
+  const handleUpdateGoal = async (updatedGoal) => {
+    try {
+        const { id, ...goalData } = updatedGoal;
+        const goalRef = doc(db, 'goals', id);
+        await updateDoc(goalRef, goalData);
+    } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Memperbarui Tugas', description: error.message});
+    }
   };
 
-  const handleMarkGoalAsRead = (goalId) => {
-    setGoals(prev => prev.map(g => g.id === goalId ? { ...g, isRead: true } : g));
-    toast({ title: 'Tugas telah ditandai sebagai dibaca.'});
+  const handleMarkGoalAsRead = async (goalId) => {
+    try {
+        const goalRef = doc(db, 'goals', goalId);
+        await updateDoc(goalRef, { isRead: true });
+        toast({ title: 'Tugas telah ditandai sebagai dibaca.'});
+    } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Memperbarui Tugas', description: error.message});
+    }
   };
 
-  const handleDeleteGoal = (id) => {
-    setGoals(prev => prev.filter(g => g.id !== id));
+  const handleDeleteGoal = async (id) => {
+    try {
+        await deleteDoc(doc(db, 'goals', id));
+    } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Menghapus Tugas', description: error.message});
+    }
   };
   
-  const handleAddWeighing = (weighing) => {
-    setWeighings(prev => [...prev, { ...weighing, id: crypto.randomUUID(), date: new Date(), motivatorName: currentUser?.username || 'Unknown' }]);
+  const handleAddWeighing = async (weighing) => {
+     if(!currentUser) return;
+     try {
+        await addDoc(collection(db, 'weighings'), {
+            ...weighing,
+            date: new Date(),
+            uid: currentUser.id,
+            motivatorName: currentUser.username,
+        });
+     } catch(error) {
+        toast({variant: 'destructive', title: 'Gagal Mencatat Penimbangan', description: error.message});
+     }
   };
   
   const getPeopleCount = (peopleInvolved) => {
@@ -250,7 +260,8 @@ export default function Home() {
   };
 
   const handleDownloadPdf = async () => {
-    if (activities.length === 0) {
+    const activitiesToDownload = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+    if (activitiesToDownload.length === 0) {
       toast({
         variant: "destructive",
         title: "Tidak ada data",
@@ -288,22 +299,19 @@ export default function Home() {
         if (yPos + requiredHeight > pageHeight - margin) {
             pdf.addPage();
             yPos = margin;
-            // Optionally re-add header on new page
-            // addHeader(); 
         }
       }
 
       addHeader();
 
-      for (const activity of activities.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime())) {
-          checkAndAddPage(40); // Estimate minimum height for text
+      for (const activity of activitiesToDownload.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime())) {
+          checkAndAddPage(40);
 
           pdf.setFontSize(12);
           pdf.setFont('helvetica', 'bold');
           const splitTitle = pdf.splitTextToSize(activity.title, contentWidth);
           pdf.text(splitTitle, margin, yPos);
           yPos += splitTitle.length * 5 + 3;
-
 
           pdf.setFontSize(10);
           pdf.setFont('helvetica', 'normal');
@@ -344,12 +352,12 @@ export default function Home() {
                     
                     const imgHeight = (img.height * colWidth) / img.width;
                     
-                    if(i > 0 && i % numCols === 0) { // New row
+                    if(i > 0 && i % numCols === 0) {
                        yPos += maxHeightInRow + 5;
                        checkAndAddPage(imgHeight + 5);
                        currentX = margin;
                        maxHeightInRow = 0;
-                    } else if (i === 0) { // First image in the set
+                    } else if (i === 0) {
                        checkAndAddPage(imgHeight + 5);
                     }
                     
@@ -395,11 +403,10 @@ export default function Home() {
     if (!currentUser) return {};
     const totalMotivators = allUsers.filter(u => u.role === 'motivator' || u.role === 'manager').length;
     
-    // Admin and Manager see all activities, Motivator sees only their own.
-    const activitiesForKpi = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
-    const weighingsForKpi = (isAdmin || isManager) ? weighings : weighings.filter(w => w.motivatorName === currentUser.username);
+    const activitiesForKpi = (isAdmin || isManager) ? activities : activities.filter(act => act.uid === currentUser.id);
+    const weighingsForKpi = (isAdmin || isManager) ? weighings : weighings.filter(w => w.uid === currentUser.id);
     
-    const motivatorActivities = activities.filter(act => act.motivatorName === currentUser.username);
+    const motivatorActivities = activities.filter(act => act.uid === currentUser.id);
 
     return {
       totalPeople: activities.reduce((sum, act) => sum + getPeopleCount(act.peopleInvolved), 0),
@@ -451,14 +458,17 @@ export default function Home() {
   }, [activities]);
   
   if (!isMounted || !currentUser) {
-    return null; // or a loading spinner
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+    );
   }
   
-  const filteredActivities = (isAdmin || isManager) ? activities : activities.filter(act => act.motivatorName === currentUser.username);
+  const activitiesForLog = (isAdmin || isManager) ? activities : activities.filter(act => act.uid === currentUser.id);
   
   const goalsForMotivator = isMotivator
     ? goals.filter(goal => {
-        // Hide goals that are more than 6 days past their deadline
         return differenceInDays(new Date(), goal.deadline) <= 6;
       })
     : goals;
@@ -466,7 +476,7 @@ export default function Home() {
 
   const navItems = [
     { value: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'motivator'] },
-    { value: 'log', label: 'Aktivitas', icon: ClipboardList, roles: ['admin', 'motivator'] },
+    { value: 'log', label: 'Aktivitas', icon: ClipboardList, roles: ['admin', 'manager', 'motivator'] },
     { value: 'goals', label: 'Tugas', icon: Target, roles: ['admin', 'manager'] },
     { value: 'weighing', label: 'Penimbangan', icon: Scale, roles: ['motivator'] },
   ].filter(item => item.roles.includes(currentUser?.role));
@@ -506,15 +516,13 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-           <div className="w-full overflow-x-auto mb-6">
-                <TabsList className="inline-flex w-max">
+             <TabsList className="w-full grid md:inline-flex md:w-max mb-6">
                   {navItems.map(item => (
-                    <TabsTrigger key={item.value} value={item.value}>
+                    <TabsTrigger key={item.value} value={item.value} className="flex-1">
                       <item.icon className="mr-2 h-4 w-4" />{item.label}
                     </TabsTrigger>
                   ))}
               </TabsList>
-           </div>
 
           <TabsContent value="dashboard">
             <DashboardTab 
@@ -530,21 +538,21 @@ export default function Home() {
                 onMarkGoalAsRead={handleMarkGoalAsRead}
             />
           </TabsContent>
-          {(isMotivator || isAdmin) && (
-            <TabsContent value="log">
-              <ActivityLogTab 
-                activities={filteredActivities}
-                onAddActivity={handleAddActivity} 
-                onUpdateActivity={handleUpdateActivity}
-                onDeleteActivity={handleDeleteActivity}
-                currentUser={currentUser}
-              />
-            </TabsContent>
-          )}
+          
+          <TabsContent value="log">
+            <ActivityLogTab 
+              activities={activitiesForLog}
+              onAddActivity={handleAddActivity} 
+              onUpdateActivity={handleUpdateActivity}
+              onDeleteActivity={handleDeleteActivity}
+              currentUser={currentUser}
+            />
+          </TabsContent>
+          
            {isMotivator && (
             <TabsContent value="weighing">
                 <WeighingTab
-                  weighings={weighings.filter(w => w.motivatorName === currentUser.username)}
+                  weighings={weighings.filter(w => w.uid === currentUser.id)}
                   wastePrices={wastePrices}
                   onAddWeighing={handleAddWeighing}
                 />

@@ -1,6 +1,7 @@
 
 export type Activity = {
   id: string;
+  uid: string; // User ID of the creator
   date: Date;
   title: string;
   description?: string;
@@ -46,6 +47,7 @@ export type WeighingItem = {
 
 export type Weighing = {
   id: string;
+  uid: string; // User ID of the creator
   date: Date;
   bsuName: string;
   items: WeighingItem[];
@@ -65,9 +67,10 @@ export type ChartData = {
 };
 
 export type User = {
-    id: string;
+    id: string; // This will be the Firebase Auth UID
+    uid: string; // Explicitly keep uid for consistency
     username: string;
-    password?: string; // Should be hashed in a real app
+    email: string;
     role: 'admin' | 'motivator' | 'manager';
     approved: boolean;
     fullName?: string;
@@ -83,6 +86,7 @@ export type ManagementUser = {
   bsuName?: string;
   phone: string;
   address: string;
+  motivatorUid: string; // To link a customer to a motivator
 };
 
 export type MotivatorRank = {

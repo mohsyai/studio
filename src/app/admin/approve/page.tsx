@@ -8,8 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
-import { Check, ArrowLeft, Shield, Briefcase, User as UserIcon } from 'lucide-react';
+import { Check, ArrowLeft, Shield, Briefcase, User as UserIcon, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase/config';
+import { onAuthStateChanged } from 'firebase/auth';
 
 const roleIcons = {
     admin: <Shield className="mr-2 h-5 w-5 text-primary" />,
@@ -22,34 +25,60 @@ export default function ApprovalPage() {
     const { toast } = useToast();
     const [unapprovedUsers, setUnapprovedUsers] = useState<User[]>([]);
     const [isMounted, setIsMounted] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
 
     useEffect(() => {
-        setIsMounted(true);
-        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
-        if (!currentUser || currentUser.role !== 'admin') {
-            toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya admin yang dapat mengakses halaman ini.' });
-            router.push('/');
-            return;
-        }
-
-        const users: User[] = JSON.parse(localStorage.getItem('motivator-users') || '[]');
-        setUnapprovedUsers(users.filter(u => !u.approved));
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userDocRef = doc(db, 'users', user.uid);
+                const unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
+                    if (docSnap.exists() && docSnap.data().role === 'admin') {
+                        setCurrentUser({ id: docSnap.id, ...docSnap.data() } as User);
+                    } else {
+                        toast({ variant: 'destructive', title: 'Akses Ditolak', description: 'Hanya admin yang dapat mengakses halaman ini.' });
+                        router.push('/');
+                    }
+                    setIsMounted(true);
+                });
+                return () => unsubscribeUser();
+            } else {
+                router.push('/login');
+            }
+        });
+        return () => unsubscribe();
     }, [router, toast]);
     
-    const handleApprove = (userId: string) => {
-        let users: User[] = JSON.parse(localStorage.getItem('motivator-users') || '[]');
-        const userIndex = users.findIndex(u => u.id === userId);
+    useEffect(() => {
+        if (currentUser) {
+            const usersCollectionRef = collection(db, 'users');
+            const q = query(usersCollectionRef, where('approved', '==', false));
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                const usersList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+                setUnapprovedUsers(usersList);
+                setIsLoading(false);
+            });
+            return () => unsubscribe();
+        }
+    }, [currentUser]);
 
-        if (userIndex !== -1) {
-            users[userIndex].approved = true;
-            localStorage.setItem('motivator-users', JSON.stringify(users));
-            setUnapprovedUsers(prev => prev.filter(u => u.id !== userId));
-            toast({ title: 'Sukses', description: `User ${users[userIndex].username} telah disetujui.` });
+    const handleApprove = async (userId: string) => {
+        try {
+            const userRef = doc(db, 'users', userId);
+            await updateDoc(userRef, { approved: true });
+            toast({ title: 'Sukses', description: `Pengguna telah disetujui.` });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal menyetujui pengguna.' });
+            console.error(error);
         }
     };
     
-    if (!isMounted) {
-        return null; // Or loading spinner
+    if (!isMounted || isLoading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+        );
     }
 
     return (
