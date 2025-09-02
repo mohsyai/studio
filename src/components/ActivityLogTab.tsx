@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import Image from 'next/image';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/lib/firebase/config';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -23,7 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 
 interface ActivityLogTabProps {
   activities: Activity[];
-  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt' | 'photoUrls'> & { photoUrls?: string[] }) => void;
+  onAddActivity: (activity: Omit<Activity, 'id' | 'createdAt'>) => void;
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
   currentUser: any;
@@ -36,7 +38,6 @@ const activitySchema = z.object({
   location: z.string().min(3, "Lokasi minimal 3 karakter."),
   peopleInvolved: z.string().optional(),
   photos: z.custom<FileList>().refine(files => files && files.length >= 2, "Minimal 2 foto wajib diunggah."),
-  motivatorName: z.string().optional(),
 });
 
 const editActivitySchema = activitySchema.extend({
@@ -79,11 +80,6 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
     }
   }, [editingActivity, editForm]);
   
-  useEffect(() => {
-        if(currentUser?.username){
-            form.setValue('motivatorName', currentUser.username);
-        }
-  }, [currentUser, form])
 
   const handleOpenEditDialog = (activity: Activity) => {
     setEditingActivity(activity);
@@ -92,39 +88,36 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
         title: activity.title,
         description: activity.description || '',
         location: activity.location,
-        motivatorName: activity.motivatorName,
         peopleInvolved: activity.peopleInvolved || '',
         photos: undefined,
       });
     setIsEditDialogOpen(true);
   };
 
-  const handleFilesToDataUrls = (files: FileList, callback: (urls: string[]) => void) => {
-      const urls: string[] = [];
-      let filesProcessed = 0;
-      if (files.length === 0) {
-        callback([]);
-        return;
-      }
-      Array.from(files).forEach(file => {
+  const uploadPhotos = async (files: FileList): Promise<string[]> => {
+    const photoUrls: string[] = [];
+    for (const file of Array.from(files)) {
+      const storageRef = ref(storage, `activity_photos/${currentUser.id}/${Date.now()}-${file.name}`);
+      const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onloadend = () => {
-          urls.push(reader.result as string);
-          filesProcessed++;
-          if (filesProcessed === files.length) {
-            callback(urls);
-          }
-        };
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+      await uploadString(storageRef, dataUrl, 'data_url');
+      const downloadUrl = await getDownloadURL(storageRef);
+      photoUrls.push(downloadUrl);
+    }
+    return photoUrls;
   };
 
-  const onSubmit: SubmitHandler<ActivityFormData> = (data) => {
+  const onSubmit: SubmitHandler<ActivityFormData> = async (data) => {
     const { photos, ...activityData } = data;
     const finalData = { ...activityData, peopleInvolved: activityData.peopleInvolved || ''};
 
-    handleFilesToDataUrls(photos, (photoUrls) => {
-        onAddActivity({ ...finalData, photoUrls, motivatorName: currentUser?.username || 'Unknown' });
+    try {
+        const photoUrls = await uploadPhotos(photos);
+        onAddActivity({ ...finalData, photoUrls, uid: currentUser.id, motivatorName: currentUser.username });
         toast({
             title: "Sukses!",
             description: "Aktivitas baru berhasil ditambahkan.",
@@ -137,39 +130,46 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
             peopleInvolved: '',
             photos: undefined,
         });
-         // Manually clear file input
         const fileInput = document.getElementById('photos-input') as HTMLInputElement;
         if(fileInput) fileInput.value = '';
-    });
+    } catch(error) {
+        toast({ variant: 'destructive', title: 'Gagal Unggah Foto', description: 'Terjadi kesalahan saat mengunggah foto.' });
+        console.error(error);
+    }
   };
 
-  const onEditSubmit: SubmitHandler<z.infer<typeof editActivitySchema>> = (data) => {
+  const onEditSubmit: SubmitHandler<z.infer<typeof editActivitySchema>> = async (data) => {
     if (!editingActivity) return;
 
     const { photos, ...activityData } = data;
     const finalData = { ...editingActivity, ...activityData, peopleInvolved: activityData.peopleInvolved || '' };
 
-    if (photos && photos.length > 0) {
-        handleFilesToDataUrls(photos, (photoUrls) => {
-            onUpdateActivity({ ...finalData, photoUrls });
-        });
-    } else {
-       onUpdateActivity(finalData);
+    try {
+      if (photos && photos.length > 0) {
+          const newPhotoUrls = await uploadPhotos(photos);
+          onUpdateActivity({ ...finalData, photoUrls: [...(finalData.photoUrls || []), ...newPhotoUrls] });
+      } else {
+        onUpdateActivity(finalData);
+      }
+      
+      toast({
+        title: "Sukses!",
+        description: "Aktivitas berhasil diperbarui.",
+      });
+      setEditingActivity(null);
+      setIsEditDialogOpen(false);
+    } catch (error) {
+       toast({ variant: 'destructive', title: 'Gagal Memperbarui', description: 'Gagal memperbarui aktivitas.' });
+       console.error(error);
     }
-    
-    toast({
-      title: "Sukses!",
-      description: "Aktivitas berhasil diperbarui.",
-    });
-    setEditingActivity(null);
-    setIsEditDialogOpen(false);
   };
   
   const isAdmin = currentUser?.role === 'admin';
+  const isManagerOrAdmin = currentUser?.role === 'admin' || currentUser?.role === 'manager';
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      {!isAdmin && (
+      {!isManagerOrAdmin && (
         <div className="md:col-span-1">
           <Card>
             <CardHeader>
@@ -267,7 +267,8 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   />
 
                   <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Tambah Aktivitas
+                    {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />}
+                     {form.formState.isSubmitting ? 'Menyimpan...' : 'Tambah Aktivitas'}
                   </Button>
                 </form>
               </Form>
@@ -275,7 +276,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
           </Card>
         </div>
       )}
-      <div className={isAdmin ? 'col-span-full' : 'md:col-span-2'}>
+      <div className={isManagerOrAdmin ? 'col-span-full' : 'md:col-span-2'}>
         <Card>
           <CardHeader className="flex flex-row justify-between items-start">
             <div>
@@ -290,7 +291,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Judul</TableHead>
-                  {isAdmin && <TableHead>Motivator</TableHead>}
+                  {(isAdmin || currentUser?.role === 'manager') && <TableHead>Motivator</TableHead>}
                   <TableHead>Orang Terlibat</TableHead>
                   <TableHead>Foto</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
@@ -305,7 +306,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                         <p className="font-semibold truncate">{activity.title}</p>
                         <p className="text-xs text-muted-foreground truncate">{activity.description}</p>
                       </TableCell>
-                      {isAdmin && <TableCell>{activity.motivatorName}</TableCell>}
+                      {(isManagerOrAdmin) && <TableCell>{activity.motivatorName}</TableCell>}
                       <TableCell className="max-w-[150px] truncate">{activity.peopleInvolved || '-'}</TableCell>
                       <TableCell>
                         <div className="flex gap-2">
@@ -339,7 +340,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={isAdmin ? 6: 5} className="h-24 text-center">
+                    <TableCell colSpan={isManagerOrAdmin ? 6: 5} className="h-24 text-center">
                       Belum ada aktivitas yang dicatat.
                     </TableCell>
                   </TableRow>
@@ -389,7 +390,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 name="photos"
                 render={({ field: { onChange, ...rest } }) => (
                   <FormItem>
-                    <FormLabel>Ubah Foto (Minimal 2)</FormLabel>
+                    <FormLabel>Ubah/Tambah Foto (Opsional)</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -402,7 +403,7 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                         />
                       </div>
                     </FormControl>
-                    <FormMessage />
+                     <FormMessage />
                   </FormItem>
                 )}
               />
@@ -439,7 +440,10 @@ const ActivityLogTab: FC<ActivityLogTabProps> = ({ activities, onAddActivity, on
                 <DialogClose asChild>
                   <Button type="button" variant="secondary">Batal</Button>
                 </DialogClose>
-                <Button type="submit" disabled={editForm.formState.isSubmitting}>Simpan Perubahan</Button>
+                <Button type="submit" disabled={editForm.formState.isSubmitting}>
+                   {editForm.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                   {editForm.formState.isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
+                </Button>
               </DialogFooter>
             </form>
           </Form>

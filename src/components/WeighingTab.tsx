@@ -2,12 +2,14 @@
 "use client";
 
 import { type FC } from 'react';
-import type { Weighing, WastePrice } from '@/lib/types';
+import type { Weighing, WastePrice, User } from '@/lib/types';
 import { useForm, useFieldArray, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/lib/firebase/config';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,13 +17,15 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Building, PlusCircle, Users, Weight, Trash2, Upload } from 'lucide-react';
+import { Building, PlusCircle, Users, Weight, Trash2, Upload, Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+
 
 interface WeighingTabProps {
   weighings: Weighing[];
   wastePrices: WastePrice[];
-  onAddWeighing: (weighing: Omit<Weighing, 'id' | 'date' | 'motivatorName'>) => void;
+  onAddWeighing: (weighing: Omit<Weighing, 'id' | 'date'>) => void;
+  currentUser: User;
 }
 
 const weighingSchema = z.object({
@@ -44,7 +48,7 @@ const weighingSchema = z.object({
 
 type WeighingFormData = z.infer<typeof weighingSchema>;
 
-const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighing }) => {
+const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighing, currentUser }) => {
   const { toast } = useToast();
 
   const form = useForm<WeighingFormData>({
@@ -61,44 +65,45 @@ const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighi
     name: "items"
   });
 
-  const handleFilesToDataUrls = (files: FileList, callback: (urls: string[]) => void) => {
-    const urls: string[] = [];
-    let filesProcessed = 0;
-    if (files.length === 0) {
-      callback([]);
-      return;
+  const uploadPhotos = async (files: FileList): Promise<string[]> => {
+    const photoUrls: string[] = [];
+    for (const file of Array.from(files)) {
+      const storageRef = ref(storage, `weighing_photos/${currentUser.id}/${Date.now()}-${file.name}`);
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      await uploadString(storageRef, dataUrl, 'data_url');
+      const downloadUrl = await getDownloadURL(storageRef);
+      photoUrls.push(downloadUrl);
     }
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        urls.push(reader.result as string);
-        filesProcessed++;
-        if (filesProcessed === files.length) {
-          callback(urls);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    return photoUrls;
   };
 
-  const onSubmit: SubmitHandler<WeighingFormData> = (data) => {
+  const onSubmit: SubmitHandler<WeighingFormData> = async (data) => {
     const { photos, ...weighingData } = data;
 
-    handleFilesToDataUrls(photos, (photoUrls) => {
-      onAddWeighing({ ...weighingData, photoUrls });
-      toast({
-        title: "Sukses!",
-        description: "Data penimbangan berhasil dicatat.",
-      });
-      form.reset({
-          bsuName: '',
-          items: [{ wasteId: '', weight: 0 }],
-          customerCount: 1,
-          photos: undefined,
-      });
-      const fileInput = document.getElementById('weighing-photos-input') as HTMLInputElement;
-      if(fileInput) fileInput.value = '';
-    });
+    try {
+        const photoUrls = await uploadPhotos(photos);
+        onAddWeighing({ ...weighingData, photoUrls, uid: currentUser.id, motivatorName: currentUser.username });
+        toast({
+            title: "Sukses!",
+            description: "Data penimbangan berhasil dicatat.",
+        });
+        form.reset({
+            bsuName: '',
+            items: [{ wasteId: '', weight: 0 }],
+            customerCount: 1,
+            photos: undefined,
+        });
+        const fileInput = document.getElementById('weighing-photos-input') as HTMLInputElement;
+        if(fileInput) fileInput.value = '';
+    } catch(error) {
+        toast({ variant: 'destructive', title: 'Gagal Unggah Foto', description: 'Terjadi kesalahan saat mengunggah foto.' });
+        console.error(error);
+    }
   };
 
   const getWasteNameById = (id: string) => {
@@ -240,7 +245,8 @@ const WeighingTab: FC<WeighingTabProps> = ({ weighings, wastePrices, onAddWeighi
                 />
 
                 <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Catat Penimbangan
+                   {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />}
+                   {form.formState.isSubmitting ? 'Mencatat...' : 'Catat Penimbangan'}
                 </Button>
               </form>
             </Form>

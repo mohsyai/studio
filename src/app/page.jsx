@@ -83,7 +83,7 @@ export default function Home() {
   useEffect(() => {
     if (!currentUser) return;
     const activitiesCollectionRef = collection(db, 'activities');
-    const q = currentUser?.role === 'motivator' ? query(activitiesCollectionRef, where("uid", "==", currentUser.id)) : activitiesCollectionRef;
+    const q = (currentUser?.role === 'admin' || currentUser?.role === 'manager') ? activitiesCollectionRef : query(activitiesCollectionRef, where("uid", "==", currentUser.id));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const activitiesList = snapshot.docs.map(doc => {
         const data = doc.data();
@@ -120,7 +120,7 @@ export default function Home() {
   useEffect(() => {
     if (!currentUser) return;
     const weighingsCollectionRef = collection(db, 'weighings');
-    const q = currentUser?.role === 'motivator' ? query(weighingsCollectionRef, where("uid", "==", currentUser.id)) : weighingsCollectionRef;
+    const q = (currentUser?.role === 'admin' || currentUser?.role === 'manager') ? weighingsCollectionRef : query(weighingsCollectionRef, where("uid", "==", currentUser.id));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const weighingsList = snapshot.docs.map(doc => {
         const data = doc.data();
@@ -166,8 +166,6 @@ export default function Home() {
         await addDoc(collection(db, 'activities'), {
             ...activity,
             createdAt: serverTimestamp(),
-            uid: currentUser.id,
-            motivatorName: currentUser.username,
         });
     } catch(error) {
         toast({variant: 'destructive', title: 'Gagal Menambah Aktivitas', description: error.message});
@@ -234,8 +232,6 @@ export default function Home() {
         await addDoc(collection(db, 'weighings'), {
             ...weighing,
             date: new Date(),
-            uid: currentUser.id,
-            motivatorName: currentUser.username,
         });
      } catch(error) {
         toast({variant: 'destructive', title: 'Gagal Mencatat Penimbangan', description: error.message});
@@ -346,8 +342,18 @@ export default function Home() {
               for (let i = 0; i < activity.photoUrls.length; i++) {
                 const photoUrl = activity.photoUrls[i];
                 try {
+                    const response = await fetch(photoUrl);
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    const blob = await response.blob();
+                    const dataUrl = await new Promise((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onloadend = () => resolve(reader.result);
+                      reader.onerror = reject;
+                      reader.readAsDataURL(blob);
+                    });
+
                     const img = new window.Image();
-                    img.src = photoUrl;
+                    img.src = dataUrl;
                     await new Promise(resolve => img.onload = resolve);
                     
                     const imgHeight = (img.height * colWidth) / img.width;
@@ -361,7 +367,7 @@ export default function Home() {
                        checkAndAddPage(imgHeight + 5);
                     }
                     
-                    pdf.addImage(photoUrl, 'JPEG', currentX, yPos, colWidth, imgHeight);
+                    pdf.addImage(dataUrl, 'JPEG', currentX, yPos, colWidth, imgHeight);
                     currentX += colWidth + 5;
                     maxHeightInRow = Math.max(maxHeightInRow, imgHeight);
 
@@ -400,7 +406,7 @@ export default function Home() {
   const isMotivator = currentUser?.role === 'motivator';
 
   const kpis = useMemo(() => {
-    if (!currentUser) return {};
+    if (!currentUser || !allUsers.length) return {};
     const totalMotivators = allUsers.filter(u => u.role === 'motivator' || u.role === 'manager').length;
     
     const activitiesForKpi = (isAdmin || isManager) ? activities : activities.filter(act => act.uid === currentUser.id);
@@ -516,7 +522,7 @@ export default function Home() {
       </header>
       <main className="flex-1 container max-w-7xl mx-auto p-4 md:p-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-             <TabsList className="w-full grid md:inline-flex md:w-max mb-6">
+             <TabsList className="w-full md:w-max mb-6 flex flex-wrap md:flex-nowrap h-auto md:h-10">
                   {navItems.map(item => (
                     <TabsTrigger key={item.value} value={item.value} className="flex-1">
                       <item.icon className="mr-2 h-4 w-4" />{item.label}
@@ -555,6 +561,7 @@ export default function Home() {
                   weighings={weighings.filter(w => w.uid === currentUser.id)}
                   wastePrices={wastePrices}
                   onAddWeighing={handleAddWeighing}
+                  currentUser={currentUser}
                 />
             </TabsContent>
            )}
