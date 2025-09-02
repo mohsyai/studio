@@ -8,11 +8,10 @@ import { id } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, ClipboardList, Target, Trash2 as WasteIcon, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale, Users as UsersIcon, Award } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Target, LogOut, UserCheck, User as UserProfileIcon, FileDown, Loader2, Scale, Users as UsersIcon, Award } from "lucide-react";
 import DashboardTab from '@/components/DashboardTab';
 import ActivityLogTab from '@/components/ActivityLogTab';
 import GoalsTab from '@/components/GoalsTab';
-import WastePriceTab from '@/components/WastePriceTab';
 import WeighingTab from '@/components/WeighingTab';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -229,18 +228,6 @@ export default function Home() {
     setGoals(prev => prev.filter(g => g.id !== id));
   };
   
-  const handleAddWastePrice = (item) => {
-    setWastePrices(prev => [...prev, { ...item, id: crypto.randomUUID() }]);
-  };
-
-  const handleUpdateWastePrice = (updatedItem) => {
-    setWastePrices(prev => prev.map(item => item.id === updatedItem.id ? updatedItem : item));
-  };
-
-  const handleDeleteWastePrice = (id) => {
-    setWastePrices(prev => prev.filter(item => item.id !== id));
-  };
-
   const handleAddWeighing = (weighing) => {
     setWeighings(prev => [...prev, { ...weighing, id: crypto.randomUUID(), date: new Date(), motivatorName: currentUser?.username || 'Unknown' }]);
   };
@@ -482,7 +469,6 @@ export default function Home() {
     { value: 'log', label: 'Aktivitas', icon: ClipboardList, roles: ['admin', 'motivator'] },
     { value: 'goals', label: 'Tugas', icon: Target, roles: ['admin', 'manager'] },
     { value: 'weighing', label: 'Penimbangan', icon: Scale, roles: ['motivator'] },
-    { value: 'waste-price', label: 'Harga', icon: WasteIcon, roles: ['admin', 'manager', 'motivator'] },
   ].filter(item => item.roles.includes(currentUser?.role));
 
 
@@ -575,16 +561,6 @@ export default function Home() {
                 />
             </TabsContent>
           )}
-          <TabsContent value="waste-price">
-                <WastePriceTab 
-                  wastePrices={wastePrices}
-                  onAddWastePrice={handleAddWastePrice}
-                  onUpdateWastePrice={handleUpdateWastePrice}
-                  onDeleteWastePrice={handleDeleteWastePrice}
-                  currentUser={currentUser}
-                />
-          </TabsContent>
-
         </Tabs>
       </main>
 
